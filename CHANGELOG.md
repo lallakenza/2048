@@ -24,6 +24,30 @@ Mise à jour de données seule (pas de changement de version).
 
 ---
 
+## `v7.41` — 2026-11-30
+
+### Les quatre virements du 29 novembre
+Relevés Attijarinet, CIH et iBanq relus le 30/11.
+
+- **50 000 DH partis du CIH** vers Augustin le 29/11 : la capture de l'historique CIH porte
+  la coche de validation, l'opération est donc **exécutée** et entre dans les totaux.
+  Virements Maroc 2026 : 550 000 → **600 000 DH** sur 18 virements.
+- **150 000 DH partis d'Attijari** et encore marqués « (*) » au relevé : 50 000 + 40 000 +
+  10 000 le 29/11, puis 50 000 le 30/11. La banque ne les a pas passés en écriture
+  définitive, ils restent **hors des totaux** dans « Virements en cours ».
+- Position Augustin : +862 → **−50 862 DH**. Si les 150 000 DH en cours se confirment, elle
+  passera à −200 862 DH : Amine aurait alors reversé 150 000 DH d'avance sur la part RTL
+  à venir (INVRTL022, 18 700 €, échéance 04/12).
+- **iBanq : rien de neuf.** Le compte EUR Bairok a été vidé le 24/11 par la migration vers
+  ibanq 2.0 (solde 0). Les prochains encaissements RTL n'y apparaîtront pas — à surveiller.
+
+### En cours ne veut plus dire inconnu
+Le bloc « Virements en cours » annonçait systématiquement une affectation « non établie ».
+C'était vrai en octobre, faux ici : le bénéficiaire et le schéma sont identiques à ceux
+qu'Amine a rattachés à Augustin le 26/11. Une ligne peut désormais porter son imputation
+(`imputation`) tout en restant hors des totaux — les deux questions, *exécuté ?* et
+*imputé à qui ?*, sont enfin distinctes à l'affichage.
+
 ## `v7.40` — 2026-11-27
 
 ### Relevé du 26/11 : Wise, Attijarinet, mails Bairok et Bridgevale
