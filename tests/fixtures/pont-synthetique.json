@@ -1,0 +1,11 @@
+{
+  "schemaVersion": "1.0.0",
+  "producerVersion": "v9.99",
+  "generatedAt": "2030-01-15T10:00:00.000Z",
+  "dataAsOf": "2030-01-15",
+  "currency": "MAD",
+  "signConvention": "positif = le tiers doit à Amine ; négatif = Amine doit au tiers",
+  "positionsGross": { "augustin": 1200, "benoit": -3400, "bob": 0 },
+  "netPositionMad": -2200,
+  "nettingApplied": false
+}

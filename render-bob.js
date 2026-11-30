@@ -8,7 +8,7 @@
 //   temporairement à Bob, en attendant qu'il ait son propre compte.
 //
 //   MODÈLE DE COMMISSION (revu 09/08/2026) — deux étages INDÉPENDANTS :
-//     1) Amine retient 10 % sur les montants reçus de ZOR. C'est la SEULE
+//     1) Amine retient 10 % sur les montants reçus de Molenbeck. C'est la SEULE
 //        retenue qui entre dans les soldes → net dû = brut DH − 10 %.
 //     2) Amine verse ce net EN DIRHAMS à Augustin, on behalf of Bob. Augustin
 //        prélève ensuite SA commission de gestion (3 %) en retransmettant en
@@ -57,25 +57,26 @@ function renderBob2026() {
 
   // ---- HEADER ----
   let html = '';
-  html += `<h2 style="font-size:1.05rem;margin-bottom:6px">${d.title}</h2>`;
-  html += `<p style="color:var(--muted);font-size:.8rem;margin-bottom:18px">Report ${year - 1} : ${fmtSigned(report, 'DH')} (relation récente). Facturé via Bridgevale Consulting — flux international HT (pas de TVA). Retenue Amine ${pctA} % sur les montants reçus de ZOR. Le solde est versé en DH à Augustin (on behalf of Bob) ; Augustin prélève ensuite sa propre commission de gestion de ${pctM} % en retransmettant en euros — hors livres d'Amine. Réconciliation sur Councils payés uniquement.</p>`;
+  html += `<h2 style="font-size:1.05rem;margin-bottom:6px"${tr('', ' lang="fr"')}>${d.title}</h2>`;
+  html += `<p style="color:var(--muted);font-size:.8rem;margin-bottom:18px">${tr(`Report ${year - 1} : ${fmtSigned(report, 'DH')} (relation récente). Facturé via Bridgevale Consulting — flux international HT (pas de TVA). Retenue Amine ${pctA} % sur les montants reçus de Molenbeck. Le solde est versé en DH à Augustin (on behalf of Bob) ; Augustin prélève ensuite sa propre commission de gestion de ${pctM} % en retransmettant en euros — hors livres d'Amine. Réconciliation sur Councils payés uniquement.`,
+    `Carried forward from ${year - 1}: ${fmtSigned(report, 'DH')} (recent relationship). Invoiced via Bridgevale Consulting — international flow excl. VAT (no VAT). Amine’s retention: ${pctA}% of amounts received from Molenbeck. The balance is paid in DH to Augustin (on behalf of Bob); Augustin then takes his own ${pctM}% management commission when passing it on in euros — outside Amine’s books. Reconciliation on Councils paid only.`)}</p>`;
 
   // ---- HERO CARD ----
   const heroColor = solde > 0 ? 'yellow' : 'green';
-  const heroMsg = solde > 0 ? 'Amine doit payer Bob' : solde < 0 ? 'Bob a un excédent' : 'Soldé — aucune action';
+  const heroMsg = solde > 0 ? tr('Amine doit payer Bob', 'Amine owes Bob') : solde < 0 ? tr('Bob a un excédent', 'Bob has a surplus') : tr('Soldé — aucune action', 'Settled — no action needed');
   html += `<div class="hero-card" style="border-color:var(--${heroColor})">
-    <div class="hero-label">Position actuelle</div>
+    <div class="hero-label">${tr('Position actuelle', 'Current position')}</div>
     <div class="hero-value ${heroColor}">${fmtSigned(solde, 'DH')}</div>
     <div class="hero-who" style="color:var(--${heroColor})">${heroMsg}</div>
     ${bandeauConvention('contrepartie', 'Bob')}
-    <div class="hero-detail">En cours ${year} · Basé sur ${paid.length} facture(s) payée(s)</div>
+    <div class="hero-detail">${tr(`En cours ${year} · Basé sur ${paid.length} facture(s) payée(s)`, `In progress ${year} · Based on ${paid.length} paid invoice(s)`)}</div>
   </div>`;
 
   // ---- EMPTY STATE ----
   if (councils.length === 0) {
-    html += `<div class="n" style="margin-top:14px">Aucune facture enregistrée pour l'instant. La structure est en place — les Councils et virements s'afficheront ici dès qu'ils seront ajoutés dans <code>encrypt.js</code> (bloc <code>bob2026</code>).</div>`;
+    html += `<div class="n" style="margin-top:14px">${tr(`Aucune facture enregistrée pour l'instant. La structure est en place — les Councils et virements s'afficheront ici dès qu'ils seront ajoutés dans <code>encrypt.js</code> (bloc <code>bob2026</code>).`, `No invoice recorded yet. The structure is in place — Councils and transfers will appear here once they are added to <code>encrypt.js</code> (<code>bob2026</code> block).`)}</div>`;
     if (d.notes) {
-      let notesHtml = d.notes.map(n => `<div class="n">${nickText(n)}</div>`).join('');
+      let notesHtml = d.notes.map(n => `<div class="n"${tr('', ' lang="fr"')}>${nickText(n)}</div>`).join('');
       html += collapsible(`Notes — Bob ${year}`, notesHtml);
     }
     return html;
@@ -83,16 +84,16 @@ function renderBob2026() {
 
   // ---- Summary row ----
   html += `<div class="summary-row">
-    <div class="summary-item"><div class="sl">Report ${year - 1}</div><div class="sv" style="color:var(--yellow)">${fmtSigned(report, 'DH')}</div><div class="sd">Reste dû de ${year - 1}</div></div>
-    <div class="summary-item"><div class="sl">Councils payé (net −${pctA} %)</div><div class="sv" style="color:var(--accent)">${fmtPlain(totalNetPaid)} DH</div><div class="sd">${paid.length} facture(s)</div></div>
-    <div class="summary-item"><div class="sl">Payé DH</div><div class="sv" style="color:var(--green)">${fmtPlain(totalPaye)} DH</div><div class="sd">${virements.length} virement(s)</div></div>
+    <div class="summary-item"><div class="sl">${tr(`Report ${year - 1}`, `Carried forward from ${year - 1}`)}</div><div class="sv" style="color:var(--yellow)">${fmtSigned(report, 'DH')}</div><div class="sd">${tr(`Reste dû de ${year - 1}`, `Still owed from ${year - 1}`)}</div></div>
+    <div class="summary-item"><div class="sl">${tr(`Councils payé (net −${pctA} %)`, `Councils paid (net −${pctA}%)`)}</div><div class="sv" style="color:var(--accent)">${fmtPlain(totalNetPaid)} DH</div><div class="sd">${paid.length} ${tr('facture(s)', 'invoice(s)')}</div></div>
+    <div class="summary-item"><div class="sl">${tr('Payé DH', 'Paid in DH')}</div><div class="sv" style="color:var(--green)">${fmtPlain(totalPaye)} DH</div><div class="sd">${virements.length} ${tr('virement(s)', 'transfer(s)')}</div></div>
   </div>`;
 
   // ---- Councils table ----
   const refHeader = hasRef ? '<th>Ref</th>' : '';
-  let councilsTableHtml = `<div class="n" style="margin-bottom:8px">Bridgevale Consulting facture Bob en <strong>HT</strong> (flux international, pas de TVA). Conversion en DH au taux appliqué. Retenue Amine : ${pctA} %. La commission de gestion d'Augustin (${pctM} %) est prélevée en aval, entre lui et Bob — elle n'apparaît pas ici.</div>`;
+  let councilsTableHtml = `<div class="n" style="margin-bottom:8px">${tr(`Bridgevale Consulting facture Bob en <strong>HT</strong> (flux international, pas de TVA). Conversion en DH au taux appliqué. Retenue Amine : ${pctA} %. La commission de gestion d'Augustin (${pctM} %) est prélevée en aval, entre lui et Bob — elle n'apparaît pas ici.`, `Bridgevale Consulting invoices Bob <strong>excl. VAT</strong> (international flow, no VAT). Converted to DH at the applied rate. Amine’s retention: ${pctA}%. Augustin’s management commission (${pctM}%) is taken downstream, between him and Bob — it does not appear here.`)}</div>`;
   councilsTableHtml += `<table>
-    <thead><tr>${refHeader}<th data-sort="date">Mois</th><th data-sort="num" style="text-align:right">HT (€)</th><th data-sort="num" style="text-align:right">Taux appliqué</th>${window.PRIV ? '<th data-sort="num" style="text-align:right">Taux marché</th><th data-sort="num" style="text-align:right">Δ taux</th>' : ''}<th data-sort="num" style="text-align:right">= DH</th>${window.PRIV ? '<th data-sort="num" style="text-align:right">Gain FX (DH)</th>' : ''}<th data-sort="num" style="text-align:right">Retenue ${pctA} %</th><th data-sort="num" style="text-align:right">Net dû (DH)</th><th></th></tr></thead><tbody>`;
+    <thead><tr>${refHeader}<th data-sort="date">${tr('Mois', 'Month')}</th><th data-sort="num" style="text-align:right">${tr('HT (€)', 'Excl. VAT (€)')}</th><th data-sort="num" style="text-align:right">${tr('Taux appliqué', 'Applied rate')}</th>${window.PRIV ? `<th data-sort="num" style="text-align:right">${tr('Taux marché', 'Market rate')}</th><th data-sort="num" style="text-align:right">${tr('Δ taux', 'Δ rate')}</th>` : ''}<th data-sort="num" style="text-align:right">= DH</th>${window.PRIV ? `<th data-sort="num" style="text-align:right">${tr('Gain FX (DH)', 'FX gain (DH)')}</th>` : ''}<th data-sort="num" style="text-align:right">${tr(`Retenue ${pctA} %`, `Retention ${pctA}%`)}</th><th data-sort="num" style="text-align:right">${tr('Net dû (DH)', 'Net owed (DH)')}</th><th></th></tr></thead><tbody>`;
   transactions.forEach(t => {
     const refCell = hasRef ? `<td style="font-size:.72rem">${t.ref || ''}</td>` : '';
     const privCells1 = window.PRIV
@@ -106,47 +107,47 @@ function renderBob2026() {
   councilsTableHtml += `<tr class="tr">${hasRef ? '<td></td>' : ''}<td><strong>Total</strong></td><td class="a"><strong>${fmtPlain(sum(transactions, 'htEUR'))}</strong></td><td></td>${window.PRIV ? '<td></td><td></td>' : ''}<td class="a"><strong>${fmtPlain(sum(transactions, 'dh'))}</strong></td>${window.PRIV ? `<td class="a" style="color:var(--green)"><strong>${fmtSigned(sum(transactions, t => t.gainFX || 0), '')}</strong></td>` : ''}<td class="a"><strong>${fmtPlain(sum(transactions, 'commA'))}</strong></td><td class="a"><strong>${fmtPlain(sum(transactions, 'netBob'))}</strong></td><td></td></tr>`;
   councilsTableHtml += `</tbody></table>`;
   const tableTitle = window.PRIV
-    ? `Paiements Councils ${year} — convertis en DH (taux appliqué vs marché)`
-    : `Paiements Councils ${year} — convertis en DH`;
+    ? tr(`Paiements Councils ${year} — convertis en DH (taux appliqué vs marché)`, `Councils payments ${year} — converted to DH (applied vs market rate)`)
+    : tr(`Paiements Councils ${year} — convertis en DH`, `Councils payments ${year} — converted to DH`);
   html += collapsible(tableTitle, councilsTableHtml);
 
   // ---- Virements ----
   if (virements.length > 0) {
     let virementsHtml = `<table>
-      <thead><tr><th>#</th><th data-sort="date">Date</th><th>Bénéficiaire</th><th data-sort="num" style="text-align:right">DH</th><th>Motif</th></tr></thead><tbody>`;
+      <thead><tr><th>#</th><th data-sort="date">Date</th><th>${tr('Bénéficiaire', 'Beneficiary')}</th><th data-sort="num" style="text-align:right">DH</th><th>${tr('Motif', 'Reference')}</th></tr></thead><tbody>`;
     virements.forEach((v, i) => {
       virementsHtml += `<tr><td>${i + 1}</td><td>${v.date}</td><td>${nick(v.beneficiaire)}</td><td class="a">${fmtPlain(v.dh)}</td><td>${nickText(v.motif || '')}</td></tr>`;
     });
-    virementsHtml += `<tr class="tr"><td></td><td colspan="2"><strong>Total payé ${year}</strong></td><td class="a"><strong>${fmtPlain(totalPaye)}</strong></td><td></td></tr></tbody></table>`;
-    html += collapsible(`Virements DH → Bob ${year}`, virementsHtml);
+    virementsHtml += `<tr class="tr"><td></td><td colspan="2"><strong>${tr('Total payé', 'Total paid')} ${year}</strong></td><td class="a"><strong>${fmtPlain(totalPaye)}</strong></td><td></td></tr></tbody></table>`;
+    html += collapsible(tr(`Virements DH → Bob ${year}`, `DH transfers → Bob ${year}`), virementsHtml);
   }
 
   // ---- Réconciliation ----
   let recoHtml = `<table>
-    <thead><tr><th>Ligne</th><th style="text-align:right">DH</th><th>Détail</th></tr></thead><tbody>
-    <tr><td>Report ${year - 1}</td><td class="a" style="color:var(--yellow)">${fmtSigned(report, '')}</td><td>Relation récente — aucun report</td></tr>
-    <tr><td>Councils HT payé ${year}</td><td class="a">${fmtPlain(totalDHPaid)}</td><td>${paid.length} paiement(s) reçu(s)</td></tr>
-    <tr><td>Retenue Amine ${pctA} %</td><td class="a" style="color:var(--yellow)">−${fmtPlain(totalCommAPaid)}</td><td>seule retenue qui entre dans le solde</td></tr>
-    <tr><td><strong>Total dû à Bob (par Amine)</strong></td><td class="a"><strong>${fmtPlain(soldeDu)}</strong></td><td>Amine a encaissé → Amine paie Bob. Report + net Councils (−${pctA} %)</td></tr>
-    <tr><td>Virements DH ${year}</td><td class="a" style="color:var(--green)">−${fmtPlain(totalPaye)}</td><td>${virements.length} virement(s)</td></tr>
-    <tr class="tr"><td><strong>Solde ${year}</strong></td><td class="a" style="color:${solde > 0 ? 'var(--yellow)' : 'var(--green)'}"><strong>${fmtSigned(solde, '')}</strong></td><td>${solde > 0 ? 'Amine doit encore ' + fmtPlain(solde) + ' DH à Bob' : solde < 0 ? 'Bob a un excédent de ' + fmtPlain(Math.abs(solde)) + ' DH' : 'Soldé'}</td></tr>
+    <thead><tr><th>${tr('Ligne', 'Line')}</th><th style="text-align:right">DH</th><th>${tr('Détail', 'Detail')}</th></tr></thead><tbody>
+    <tr><td>${tr(`Report ${year - 1}`, `Carried forward from ${year - 1}`)}</td><td class="a" style="color:var(--yellow)">${fmtSigned(report, '')}</td><td>${tr('Relation récente — aucun report', 'Recent relationship — nothing carried forward')}</td></tr>
+    <tr><td>${tr(`Councils HT payé ${year}`, `Councils paid excl. VAT ${year}`)}</td><td class="a">${fmtPlain(totalDHPaid)}</td><td>${paid.length} ${tr('paiement(s) reçu(s)', 'payment(s) received')}</td></tr>
+    <tr><td>${tr(`Retenue Amine ${pctA} %`, `Amine’s retention ${pctA}%`)}</td><td class="a" style="color:var(--yellow)">−${fmtPlain(totalCommAPaid)}</td><td>${tr('seule retenue qui entre dans le solde', 'Only retention included in the balance')}</td></tr>
+    <tr><td><strong>${tr('Total dû à Bob (par Amine)', 'Total owed to Bob (by Amine)')}</strong></td><td class="a"><strong>${fmtPlain(soldeDu)}</strong></td><td>${tr(`Amine a encaissé → Amine paie Bob. Report + net Councils (−${pctA} %)`, `Amine collected → Amine pays Bob. Carried forward + net Councils (−${pctA}%)`)}</td></tr>
+    <tr><td>${tr(`Virements DH ${year}`, `DH transfers ${year}`)}</td><td class="a" style="color:var(--green)">−${fmtPlain(totalPaye)}</td><td>${virements.length} ${tr('virement(s)', 'transfer(s)')}</td></tr>
+    <tr class="tr"><td><strong>${tr(`Solde ${year}`, `Balance ${year}`)}</strong></td><td class="a" style="color:${solde > 0 ? 'var(--yellow)' : 'var(--green)'}"><strong>${fmtSigned(solde, '')}</strong></td><td>${solde > 0 ? tr('Amine doit encore ' + fmtPlain(solde) + ' DH à Bob', 'Amine still owes Bob ' + fmtPlain(solde) + ' DH') : solde < 0 ? tr('Bob a un excédent de ' + fmtPlain(Math.abs(solde)) + ' DH', 'Bob has a surplus of ' + fmtPlain(Math.abs(solde)) + ' DH') : tr('Soldé', 'Settled')}</td></tr>
     </tbody></table>`;
   if (d.notes) {
-    d.notes.forEach(n => { recoHtml += `<div class="n">${nickText(n)}</div>`; });
+    d.notes.forEach(n => { recoHtml += `<div class="n"${tr('', ' lang="fr"')}>${nickText(n)}</div>`; });
   }
-  html += collapsible(`Réconciliation Bob ${year} (payé uniquement)`, recoHtml);
+  html += collapsible(tr(`Réconciliation Bob ${year} (payé uniquement)`, `Bob reconciliation ${year} (paid only)`), recoHtml);
 
   // ---- PRIV: Consolidation gains Amine (commission 10 % + FX seulement) ----
   // Le 3 % Augustin (dispatch) n'est PAS un gain Amine → exclu.
   if (window.PRIV) {
     let gainsHtml = `<table>
-      <thead><tr><th>Source du gain Amine</th><th data-sort="num" style="text-align:right">DH</th><th>Détail</th></tr></thead><tbody>
-      <tr><td><strong>Commission Amine ${pctA} %</strong></td><td class="a" style="color:var(--green)">${fmtSigned(totalCommAPaid, '')}</td><td>${pctA} % sur ${fmtPlain(totalDHPaid)} DH de Councils HT payés</td></tr>
-      <tr><td><strong>Gain FX (Δ taux)</strong></td><td class="a" style="color:var(--green)">${fmtSigned(totalGainFXPaid, '')}</td><td>Taux appliqué inférieur au marché</td></tr>
-      <tr class="tr"><td><strong>Total gains Amine</strong></td><td class="a" style="color:var(--green)"><strong>${fmtSigned(totalCommAPaid + totalGainFXPaid, '')}</strong></td><td></td></tr>
-      <tr><td>Commission gestion Augustin ${pctM} % (info)</td><td class="a" style="color:var(--muted)">${fmtSigned(totalCommMPaid, '')}</td><td>Prélevée par Augustin en aval — hors livres d'Amine</td></tr>
+      <thead><tr><th>${tr('Source du gain Amine', 'Amine’s gain source')}</th><th data-sort="num" style="text-align:right">DH</th><th>${tr('Détail', 'Detail')}</th></tr></thead><tbody>
+      <tr><td><strong>${tr(`Commission Amine ${pctA} %`, `Amine’s commission ${pctA}%`)}</strong></td><td class="a" style="color:var(--green)">${fmtSigned(totalCommAPaid, '')}</td><td>${tr(`${pctA} % sur ${fmtPlain(totalDHPaid)} DH de Councils HT payés`, `${pctA}% of ${fmtPlain(totalDHPaid)} DH of Councils paid excl. VAT`)}</td></tr>
+      <tr><td><strong>${tr('Gain FX (Δ taux)', 'FX gain (Δ rate)')}</strong></td><td class="a" style="color:var(--green)">${fmtSigned(totalGainFXPaid, '')}</td><td>${tr('Taux appliqué inférieur au marché', 'Applied rate below market')}</td></tr>
+      <tr class="tr"><td><strong>${tr('Total gains Amine', 'Amine’s total gains')}</strong></td><td class="a" style="color:var(--green)"><strong>${fmtSigned(totalCommAPaid + totalGainFXPaid, '')}</strong></td><td></td></tr>
+      <tr><td>${tr(`Commission gestion Augustin ${pctM} % (info)`, `Augustin’s management commission ${pctM}% (info)`)}</td><td class="a" style="color:var(--muted)">${fmtSigned(totalCommMPaid, '')}</td><td>${tr('Prélevée par Augustin en aval — hors livres d\'Amine', 'Taken by Augustin downstream — outside Amine’s books')}</td></tr>
       </tbody></table>`;
-    html += collapsible(`Consolidation des gains Amine — Bob ${year}`, gainsHtml);
+    html += collapsible(tr(`Consolidation des gains Amine — Bob ${year}`, `Amine’s consolidated gains — Bob ${year}`), gainsHtml);
   }
 
   return html;

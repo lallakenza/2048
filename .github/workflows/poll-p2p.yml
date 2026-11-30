@@ -30,6 +30,9 @@ jobs:
       - name: Run poll script
         env:
           BINGA_PASSWORD: ${{ secrets.BINGA_PASSWORD }}
+          # Rétention (lib/retention-p2p.js) : inactive tant que la variable de dépôt
+          # P2P_RETENTION ne vaut pas « active » — décision d'Amine, après archivage.
+          P2P_RETENTION: ${{ vars.P2P_RETENTION }}
           INPUT_FORCE_ALERT: ${{ inputs.force_alert }}
         run: |
           if [ "$INPUT_FORCE_ALERT" = "true" ]; then
@@ -60,7 +63,8 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data-history.enc.js
+          node scripts/versionner-fichiers.js
+          git add data-history.enc.js versions-fichiers.js
           if git diff --staged --quiet; then
             echo "No changes to commit."
           else

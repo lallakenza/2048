@@ -1,0 +1,36 @@
+name: Contrôles (sans source privée)
+
+# Tourne sur chaque push et chaque pull request, SANS la source de données privée :
+# syntaxe, tests sur fixtures synthétiques, règles de confidentialité et contenu
+# réellement publié. Les contrôles métier sur données réelles (verify.js, contrôle
+# local de confidentialité) restent locaux : hook pre-push (scripts/installer-hooks.sh).
+# Un échec rend le statut rouge ; exigé par la protection de branche, il bloque la fusion.
+
+on:
+  push:
+    paths-ignore:
+      - data-history.enc.js   # commits automatiques du poller P2P
+      - versions-fichiers.js
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  controles:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: La source privée est bien absente
+        run: test ! -e "$HOME/facturation-data/source.js"
+      - name: Syntaxe de chaque fichier JavaScript
+        run: |
+          set -e
+          for f in $(git ls-files '*.js' | grep -v '\.enc\.js$'); do node --check "$f"; done
+      - name: Tests sur fixtures et règles de publication
+        run: node --test tests/

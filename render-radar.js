@@ -48,35 +48,35 @@ window._radarState = window._radarState || {
 
 function renderRadar() {
   if (!window.PRIV) {
-    return '<div style="padding:40px;text-align:center;color:var(--muted)"><p style="font-size:1.1rem">🔒 Section réservée</p></div>';
+    return '<div style="padding:40px;text-align:center;color:var(--muted)"><p style="font-size:1.1rem">' + tr('🔒 Section réservée', '🔒 Restricted section') + '</p></div>';
   }
 
   // Skeleton — every live value has an id so radarLoad() can inject.
   const skeleton = `
-    <h2 style="font-size:1.1rem;margin-bottom:4px">Radar USDT — opportunités P2P live</h2>
+    <h2 style="font-size:1.1rem;margin-bottom:4px">${tr('Radar USDT — opportunités P2P live', 'USDT Radar — live P2P opportunities')}</h2>
     <p style="color:var(--muted);font-size:.82rem;margin-bottom:16px">
-      Jugement temps réel du marché Binance P2P : bon moment pour <strong>acheter (AED→USDT)</strong> ou <strong>vendre (USDT→MAD)</strong> ?
+      ${tr('Jugement temps réel du marché Binance P2P : bon moment pour <strong>acheter (AED→USDT)</strong> ou <strong>vendre (USDT→MAD)</strong> ?', 'Real-time read of the Binance P2P market: a good time to <strong>buy (AED→USDT)</strong> or <strong>sell (USDT→MAD)</strong>?')}
     </p>
 
     <div class="radar-refresh-bar" id="radarRefreshBar">
-      <button id="radarRefreshBtn" onclick="window.radarLoad(true)" title="Raccourci : R" style="appearance:none;background:var(--accent);color:#fff;border:none;border-radius:6px;padding:8px 16px;font-size:.8rem;font-weight:600;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:6px">🔄 Rafraîchir <span class="radar-kbd" style="color:rgba(255,255,255,.8);border-color:rgba(255,255,255,.3);background:rgba(255,255,255,.12)">R</span></button>
+      <button id="radarRefreshBtn" onclick="window.radarLoad(true)" title="${tr('Raccourci : R', 'Shortcut: R')}" style="appearance:none;background:var(--accent);color:#fff;border:none;border-radius:6px;padding:8px 16px;font-size:.8rem;font-weight:600;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:6px">🔄 ${tr('Rafraîchir', 'Refresh')} <span class="radar-kbd" style="color:rgba(255,255,255,.8);border-color:rgba(255,255,255,.3);background:rgba(255,255,255,.12)">R</span></button>
       <div style="font-size:.72rem;color:var(--muted);line-height:1.5">
-        Prix relevé : <span id="radarLastUpdate" style="color:var(--text);font-weight:600">—</span>
+        ${tr('Prix relevé : ', 'Price checked: ')}<span id="radarLastUpdate" style="color:var(--text);font-weight:600">—</span>
         <span id="radarHistPoint" style="color:var(--muted)"></span>
         <span class="countdown" id="radarCountdown">auto 60s</span>
       </div>
-      <div id="radarStatus" style="margin-left:auto;font-size:.72rem;color:var(--muted)">⏳ Chargement…</div>
+      <div id="radarStatus" style="margin-left:auto;font-size:.72rem;color:var(--muted)">${tr('⏳ Chargement…', '⏳ Loading…')}</div>
     </div>
 
     <div id="radarBody">
       <div style="padding:40px;text-align:center;color:var(--muted)">
         <div style="font-size:1.4rem;margin-bottom:6px">⏳</div>
-        <div style="font-size:.88rem">Chargement des taux live Binance P2P + USD/MAD…</div>
+        <div style="font-size:.88rem">${tr('Chargement des taux live Binance P2P + USD/MAD…', 'Loading live Binance P2P + USD/MAD rates…')}</div>
       </div>
     </div>
 
     <div class="n" style="margin-top:22px">
-      <strong>Comment ça marche</strong> — on interroge l'API publique Binance P2P pour récupérer le prix médian des top marchands (achat AED→USDT à Dubai, vente USDT→MAD au Maroc), on compare au peg AED/USD (3,6725) et au taux USD/MAD du jour (fawazahmed0/currency-api). Le verdict compare le spread actuel à tes seuils calibrés sur ton historique.
+      ${tr('<strong>Comment ça marche</strong> — on interroge l\'API publique Binance P2P pour récupérer le prix médian des top marchands (achat AED→USDT à Dubai, vente USDT→MAD au Maroc), on compare au peg AED/USD (3,6725) et au taux USD/MAD du jour (fawazahmed0/currency-api). Le verdict compare le spread actuel à tes seuils calibrés sur ton historique.', '<strong>How it works</strong> — we query Binance\'s public P2P API for the median price of the top merchants (buying AED→USDT in Dubai, selling USDT→MAD in Morocco), then compare it with the AED/USD peg (3.6725) and today\'s USD/MAD rate (fawazahmed0/currency-api). The verdict compares the current spread with your thresholds, calibrated on your history.')}
     </div>
   `;
 
@@ -85,7 +85,11 @@ function renderRadar() {
   // is called by renderAll() which injects via innerHTML — scripts
   // inside innerHTML don't execute, so we hook via setTimeout outside
   // the returned string.
-  setTimeout(function(){ radarLoad(false); }, 20);
+  // radarRelocaliser() re-renders this frame on a language change WITHOUT a new fetch.
+  setTimeout(function(){
+    if (window._radarState.sansChargement) { window._radarState.sansChargement = false; return; }
+    radarLoad(false);
+  }, 20);
   radarStartAutoRefresh();
   radarStartFreshnessTick();
   radarStartCountdownTick();
@@ -107,7 +111,7 @@ function radarStartCountdownTick() {
     if (!t) { el.textContent = 'auto 60s'; return; }
     const elapsed = Math.floor((Date.now() - t) / 1000);
     const remaining = Math.max(0, 60 - elapsed);
-    el.textContent = remaining > 0 ? `auto dans ${remaining}s` : 'auto imminent…';
+    el.textContent = remaining > 0 ? tr(`auto dans ${remaining}s`, `auto in ${remaining}s`) : tr('auto imminent…', 'auto any second…');
   }, 1000);
 }
 
@@ -145,20 +149,58 @@ function radarStartAutoRefresh() {
 // ---- MAIN LOAD -----------------------------------------------------
 // manual: true when the user clicked "Rafraîchir" — forces a render
 // of the "loading" state even if a previous load succeeded.
+// ---- ÉCHÉANCES PAR SOURCE ------------------------------------------
+// Une source qui ne répond jamais bloquait tout : radarLoad attendait les trois
+// avant de libérer le bouton. Chaque requête a désormais son délai (AbortController)
+// et chaque source une échéance globale ; les résultats arrivés sont affichés, les
+// autres marqués « délai dépassé », et le bouton est toujours rendu.
+const RADAR_DELAI_REQUETE_MS = (window.RADAR_DELAIS && window.RADAR_DELAIS.requete) || 6000;
+const RADAR_ECHEANCE_SOURCE_MS = (window.RADAR_DELAIS && window.RADAR_DELAIS.source) || 12000;
+function radarErreurDelai(label, ms) {
+  const e = new Error(`${label} : pas de réponse en ${Math.round(ms / 1000)} s`);
+  e.name = 'TimeoutError';
+  return e;
+}
+async function radarFetch(url, opts, ms) {
+  const delai = ms || RADAR_DELAI_REQUETE_MS;
+  const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  let minuteur;
+  const garde = new Promise((_, rej) => { minuteur = setTimeout(() => { if (ctrl) ctrl.abort(); rej(radarErreurDelai(url.split('/')[2] || url, delai)); }, delai); });
+  try {
+    return await Promise.race([fetch(url, { ...(opts || {}), ...(ctrl ? { signal: ctrl.signal } : {}) }), garde]);
+  } finally { clearTimeout(minuteur); }
+}
+function radarEcheance(promesse, label, ms) {
+  const delai = ms || RADAR_ECHEANCE_SOURCE_MS;
+  let minuteur;
+  const garde = new Promise((_, rej) => { minuteur = setTimeout(() => rej(radarErreurDelai(label, delai)), delai); });
+  return Promise.race([promesse, garde]).finally(() => clearTimeout(minuteur));
+}
+
+// L'historique P2P se charge à l'ouverture du Radar, sans retarder les prix live :
+// la section des graphes est redessinée dès qu'il arrive.
+function radarChargerHistorique() {
+  if (!window.assurerHistoriqueP2P || (DATA.fxP2P && DATA.fxP2P.history)) return;
+  window.assurerHistoriqueP2P().then(function(h) {
+    if (h && document.getElementById('radarBody') && window.radarSetHistRange) window.radarSetHistRange(window._radarHistRange || '30');
+  });
+}
+
 async function radarLoad(manual) {
   if (window._radarState.inFlight) return;
   window._radarState.inFlight = true;
+  radarChargerHistorique();
 
   const statusEl = document.getElementById('radarStatus');
-  if (statusEl) statusEl.innerHTML = '<span style="color:var(--accent)">⏳ Fetch en cours…</span>';
+  if (statusEl) statusEl.innerHTML = '<span style="color:var(--accent)">' + tr('⏳ Fetch en cours…', '⏳ Fetching…') + '</span>';
   const btn = document.getElementById('radarRefreshBtn');
   if (btn) btn.disabled = true;
 
   try {
     const [buyRes, sellRes, fxRes] = await Promise.allSettled([
-      radarFetchBinanceP2P('AED', 'BUY',  RADAR_CFG.BUY),
-      radarFetchBinanceP2P('MAD', 'SELL', RADAR_CFG.SELL),
-      radarFetchUsdMad(),
+      radarEcheance(radarFetchBinanceP2P('AED', 'BUY',  RADAR_CFG.BUY), 'AED'),
+      radarEcheance(radarFetchBinanceP2P('MAD', 'SELL', RADAR_CFG.SELL), 'MAD'),
+      radarEcheance(radarFetchUsdMad(), 'USD/MAD'),
     ]);
 
     const buy  = buyRes.status  === 'fulfilled' ? buyRes.value  : null;
@@ -176,50 +218,92 @@ async function radarLoad(manual) {
     // Statut par source, en nommant la PROVENANCE réelle du prix : carnet P2P
     // complet, carnet spot, ou agrégat Yadio (repli direct sans proxy).
     const SRC_LABEL = { 'p2p': 'P2P', 'binance-spot': 'spot', 'yadio': 'Yadio' };
-    const srcPart = (d, name) => d
+    const echec = (res) => res.status === 'rejected'
+      ? (res.reason && res.reason.name === 'TimeoutError' ? tr(' ⏱ délai dépassé', ' ⏱ timed out') : ' ⚠') : ' ⚠';
+    const srcPart = (d, name, res) => d
       ? `<span style="color:var(--green)">${name} ✓</span><span style="color:var(--muted);font-size:.9em"> (${SRC_LABEL[d.source] || 'live'})</span>`
-      : `<span style="color:var(--yellow)">${name} ⚠</span>`;
-    const parts = [];
-    parts.push(fx   ? '<span style="color:var(--green)">USD/MAD ✓</span>'   : '<span style="color:var(--yellow)">USD/MAD ⚠</span>');
-    parts.push(srcPart(buy,  'AED'));
-    parts.push(srcPart(sell, 'MAD'));
+      : `<span style="color:var(--yellow)">${name}${echec(res)}</span>`;
+    // Built at call time (tr follows the current language): rewritten in place on a
+    // language change by radarRelocaliser(), without fetching again.
+    const statut = () => [
+      fx ? '<span style="color:var(--green)">USD/MAD ✓</span>' : `<span style="color:var(--yellow)">USD/MAD${echec(fxRes)}</span>`,
+      srcPart(buy,  'AED', buyRes),
+      srcPart(sell, 'MAD', sellRes),
+    ].join(' · ');
+
+    // Per-source state for the Radar header (render-cockpit.js): live, timed out or down.
+    const etatSource = (d, res, provenance) => d ? { ok: true, provenance }
+      : { ok: false, raison: res.status === 'rejected' && res.reason && res.reason.name === 'TimeoutError' ? 'timeout' : 'erreur' };
+    window._radarState.sources = {
+      aed: etatSource(buy, buyRes, buy && (SRC_LABEL[buy.source] || 'live')),
+      mad: etatSource(sell, sellRes, sell && (SRC_LABEL[sell.source] || 'live')),
+      fx: etatSource(fx, fxRes, 'currency-api'),
+    };
 
     window._radarState.lastLoadAt = Date.now();
-    const lastEl = document.getElementById('radarLastUpdate');
-    if (lastEl) lastEl.textContent = radarFmtTime(new Date());
+    window._radarState.fxData = fx;
 
     // ── DEUX horodatages, jamais un seul ─────────────────────────────────────
     // Le prix affiché vient d'un appel live ; le dernier point du graphe vient du
     // cron P2P, qui tourne à son propre rythme. Un unique « Dernière MAJ » laissait
     // croire que les deux décrivaient le même instant. On montre donc les deux, et
     // on signale explicitement l'écart dès qu'il dépasse l'heure.
-    const histEl = document.getElementById('radarHistPoint');
-    if (histEl) {
+    const pointHistorique = (histEl) => {
       const h = (window.DATA && window.DATA.fxP2P && window.DATA.fxP2P.history) || [];
       const dernier = h.length ? h[h.length - 1] : null;
       const ts = dernier && (dernier.ts || dernier.date || dernier.t);
       if (!ts) {
-        histEl.textContent = ' · graphe : aucun point daté';
+        histEl.textContent = tr(' · graphe : aucun point daté', ' · chart: no dated point');
       } else {
         const d = new Date(ts);
         const ecartH = (Date.now() - d.getTime()) / 3600000;
-        const retard = ecartH >= 1 ? ` (il y a ${Math.round(ecartH)} h)` : '';
-        histEl.innerHTML = ` · dernier point du graphe : <strong style="color:${ecartH >= 3 ? 'var(--yellow)' : 'var(--text)'}">${radarFmtTime(d)}${retard}</strong>`;
+        const retard = ecartH >= 1 ? tr(` (il y a ${Math.round(ecartH)} h)`, ` (${Math.round(ecartH)} h ago)`) : '';
+        histEl.innerHTML = `${tr(' · dernier point du graphe : ', ' · last chart point: ')}<strong style="color:${ecartH >= 3 ? 'var(--yellow)' : 'var(--text)'}">${radarFmtTime(d)}${retard}</strong>`;
       }
-    }
-    if (statusEl) statusEl.innerHTML = parts.join(' · ');
+    };
+    window._radarState.ecrireEntete = function () {
+      const lastEl = document.getElementById('radarLastUpdate');
+      if (lastEl) lastEl.textContent = radarFmtTime(new Date(window._radarState.lastLoadAt));
+      const histEl = document.getElementById('radarHistPoint');
+      if (histEl) pointHistorique(histEl);
+      const st = document.getElementById('radarStatus');
+      if (st) st.innerHTML = statut();
+    };
+    window._radarState.ecrireEntete();
   } catch (e) {
     console.error('[radar] load failed:', e);
-    if (statusEl) statusEl.innerHTML = '<span style="color:var(--red)">✗ Échec global</span>';
+    if (statusEl) statusEl.innerHTML = '<span style="color:var(--red)">' + tr('✗ Échec global', '✗ All sources failed') + '</span>';
+    window._radarState.ecrireEntete = function () {
+      const st = document.getElementById('radarStatus');
+      if (st) st.innerHTML = '<span style="color:var(--red)">' + tr('✗ Échec global', '✗ All sources failed') + '</span>';
+    };
+    window._radarState.sources = { aed: { ok: false, raison: 'erreur' }, mad: { ok: false, raison: 'erreur' }, fx: { ok: false, raison: 'erreur' } };
     // Even on full failure, render the manual-input form so the gauges
     // are visible and the user can still use the tool.
     radarRenderContent(null, null, null);
   } finally {
     window._radarState.inFlight = false;
     if (btn) btn.disabled = false;
+    if (typeof window.majCockpitRadar === 'function') window.majCockpitRadar();
   }
 }
 window.radarLoad = radarLoad;
+
+// Language change: re-render the tool from its current state — no new fetch, and the
+// prices on screen (live or typed) are kept as they are.
+window.radarRelocaliser = function () {
+  const s = window._radarState;
+  const corps = document.getElementById('legacy-radar');
+  if (!corps) return;
+  s.sansChargement = !!s.lastLoadAt;   // nothing loaded yet: let the scheduled load run
+  corps.innerHTML = renderRadar();
+  if (!s.lastLoadAt) return;
+  const garde = [s.buyPriceUserSet, s.sellPriceUserSet, s.usdMadUserSet];
+  s.buyPriceUserSet = s.sellPriceUserSet = s.usdMadUserSet = true;
+  try { radarRenderContent(s.buyData || null, s.sellData || null, s.fxData || null); }
+  finally { s.buyPriceUserSet = garde[0]; s.sellPriceUserSet = garde[1]; s.usdMadUserSet = garde[2]; }
+  if (typeof s.ecrireEntete === 'function') s.ecrireEntete();
+};
 
 function radarFmtTime(d) {
   const h = String(d.getHours()).padStart(2,'0');
@@ -248,7 +332,7 @@ function radarLiveBadgeInner(loadedAt) {
     when = radarFmtTime(new Date(loadedAt));
   } else {
     const mins = Math.floor(ageMs / 60000);
-    when = mins >= 1 ? `il y a ${mins}\u202fmin` : `il y a ${Math.floor(ageMs/1000)}\u202fs`;
+    when = mins >= 1 ? tr(`il y a ${mins}\u202fmin`, `${mins} min ago`) : tr(`il y a ${Math.floor(ageMs/1000)}\u202fs`, `${Math.floor(ageMs/1000)} s ago`);
   }
   return `<span style="display:inline-flex;align-items:center;gap:4px;font-size:.65rem;color:${color};font-weight:600;white-space:nowrap"><span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:${color};box-shadow:0 0 5px ${color}"></span>${label} · ${when}</span>`;
 }
@@ -333,7 +417,7 @@ async function radarFetchBinanceP2P(fiat, userSide, cfg) {
   let res = null, lastErr = null;
   for (const url of endpoints) {
     try {
-      res = await fetch(url, {
+      res = await radarFetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
@@ -438,7 +522,7 @@ async function radarFetchLiveDirect(fiat, userSide) {
                  offers: [], offersForMedian: [] };
 
   if (fiat === 'AED') {
-    const r = await fetch('https://data-api.binance.vision/api/v3/ticker/bookTicker?symbol=USDTAED', { cache: 'no-store' });
+    const r = await radarFetch('https://data-api.binance.vision/api/v3/ticker/bookTicker?symbol=USDTAED', { cache: 'no-store' });
     if (!r.ok) throw new Error('Binance spot USDTAED HTTP ' + r.status);
     const j = await r.json();
     const ask = parseFloat(j.askPrice);
@@ -447,7 +531,7 @@ async function radarFetchLiveDirect(fiat, userSide) {
              medianBasisLabel: 'carnet spot USDTAED (ask)', source: 'binance-spot' };
   }
 
-  const r = await fetch('https://api.yadio.io/compare/1/' + fiat, { cache: 'no-store' });
+  const r = await radarFetch('https://api.yadio.io/compare/1/' + fiat, { cache: 'no-store' });
   if (!r.ok) throw new Error('Yadio ' + fiat + ' HTTP ' + r.status);
   const j = await r.json();
   const row = Array.isArray(j) ? j[0] : j;
@@ -462,7 +546,20 @@ async function radarFetchLiveDirect(fiat, userSide) {
 // Nom du marché affiché sur les cartes — doit correspondre à la VRAIE source :
 // annoncer "Marché Binance" sur un prix Yadio serait faux.
 function radarMarketName(d) {
-  return (d && d.source === 'yadio') ? 'Marché P2P' : 'Marché Binance';
+  return (d && d.source === 'yadio') ? tr('Marché P2P', 'P2P market') : tr('Marché Binance', 'Binance market');
+}
+
+// Display-only translation of the basis labels (RADAR_CFG and the live-direct sources).
+// The stored medianBasisLabel stays French; unknown labels pass through unchanged.
+const RADAR_BASE_EN = {
+  'carnet spot USDTAED (ask)': 'USDTAED spot order book (ask)',
+  'agrégat P2P Yadio': 'Yadio P2P aggregate',
+  'max ≥ 10\u202fk AED': 'max ≥ 10k AED',
+  'max ∈ 5\u202fk–50\u202fk MAD · banque Attijari · moyenne top 3': 'max ∈ 5k–50k MAD · Attijari bank · top 3 average',
+  'max ∈ 5\u202fk–50\u202fk MAD · moyenne top 3': 'max ∈ 5k–50k MAD · top 3 average',
+};
+function radarLibelleBase(label) {
+  return tr(label, Object.prototype.hasOwnProperty.call(RADAR_BASE_EN, label) ? RADAR_BASE_EN[label] : label);
 }
 
 // Filtres par côté — single source of truth (matche scripts/poll-p2p.js).
@@ -511,7 +608,7 @@ async function radarFetchUsdMad() {
   let lastErr = null;
   for (const u of urls) {
     try {
-      const r = await fetch(u);
+      const r = await radarFetch(u);
       if (!r.ok) { lastErr = new Error(`HTTP ${r.status}`); continue; }
       const j = await r.json();
       const rate = j && j.usd && j.usd.mad;
@@ -535,6 +632,12 @@ function radarSellVerdict(pct) {
   if (pct >= 3.0) return { label: 'Bon',       cls: 'ok',   em: '👍', color: 'var(--green)' };
   if (pct >= 1.0) return { label: 'Moyen',     cls: 'w',    em: '⚠️', color: 'var(--yellow)' };
   return                  { label: 'Faible',    cls: 'e',    em: '❌', color: 'var(--red)' };
+}
+// Verdict labels stay French keys (advice and gauge zones compare them);
+// only their display goes through the render language.
+const RADAR_VERDICT_EN = { 'Excellent': 'Excellent', 'Bon': 'Good', 'Moyen': 'Fair', 'Mauvais': 'Poor', 'Faible': 'Weak' };
+function radarLibelleVerdict(label) {
+  return tr(label, Object.prototype.hasOwnProperty.call(RADAR_VERDICT_EN, label) ? RADAR_VERDICT_EN[label] : label);
 }
 
 // ---- GAUGE COMPONENT ----------------------------------------------
@@ -642,13 +745,13 @@ function radarGaugeHTML(side, spread, opts) {
   const zoneLabels = bands.map(b => {
     const mid = (b.from + b.to) / 2;
     const isCurrent = posClamped >= b.from && posClamped <= b.to + 0.0001;
-    return `<div style="position:absolute;left:${mid}%;transform:translateX(-50%);font-size:.62rem;font-weight:${isCurrent ? 700 : 500};color:${isCurrent ? b.color : 'var(--muted)'};text-transform:uppercase;letter-spacing:.04em;white-space:nowrap">${b.label}</div>`;
+    return `<div style="position:absolute;left:${mid}%;transform:translateX(-50%);font-size:.62rem;font-weight:${isCurrent ? 700 : 500};color:${isCurrent ? b.color : 'var(--muted)'};text-transform:uppercase;letter-spacing:.04em;white-space:nowrap">${radarLibelleVerdict(b.label)}</div>`;
   }).join('');
 
   // ---- Bubble -------------------------------------------------
   const spreadSign = spread >= 0 ? '+' : '';
   const spreadStr  = spreadSign + spread.toFixed(2) + '%';
-  const priceStr   = price != null ? price.toFixed(side === 'buy' ? 4 : 3).replace('.', ',') : '';
+  const priceStr   = price != null ? fmtDec(price, side === 'buy' ? 4 : 3) : '';
   // Keep bubble within container visually — anchor the tail to the
   // exact position, but bias the bubble 1-2px inward at extremes.
   const bubbleHTML = `
@@ -662,8 +765,8 @@ function radarGaugeHTML(side, spread, opts) {
   `;
 
   // ---- End scale labels ---------------------------------------
-  const leftLabel  = side === 'buy' ? `peg ${(refRate||0).toFixed(4).replace('.', ',')}` : `marché ${(refRate||0).toFixed(4).replace('.', ',')} +${scaleMax}%`;
-  const rightLabel = side === 'buy' ? `peg +${scaleMax}%` : `marché`;
+  const leftLabel  = side === 'buy' ? `peg ${fmtDec(refRate||0, 4)}` : `${tr('marché', 'market')} ${fmtDec(refRate||0, 4)} +${scaleMax}%`;
+  const rightLabel = side === 'buy' ? `peg +${scaleMax}%` : tr('marché', 'market');
 
   return `
     <div style="position:relative;margin:54px 6px 30px">
@@ -805,11 +908,11 @@ function radarMyStatsTooltip(side) {
   const goodFn = (v) => v == null ? false : (isBuy ? v <= 0.35 : v >= 3.0);
   const colorFn = (v) => v == null ? 'var(--muted)' : (goodFn(v) ? 'var(--green)' : 'var(--yellow)');
   return `<div class="radar-tip">
-    <strong>Mes stats — ${isBuy ? 'achats AED→USDT' : 'ventes USDT→MAD'}</strong>
+    <strong>${tr('Mes stats', 'My stats')} — ${isBuy ? tr('achats AED→USDT', 'AED→USDT buys') : tr('ventes USDT→MAD', 'USDT→MAD sales')}</strong>
     <div style="height:6px"></div>
-    <div class="tip-row"><span class="tip-key">Dernière tx (${s.last.date})</span><span class="tip-val" style="color:${colorFn(s.last.spread)}">${fmtSpread(s.last.spread)}</span></div>
-    <div class="tip-row"><span class="tip-key">Moyenne 30j (${s.last30.count} tx)</span><span class="tip-val" style="color:${colorFn(s.last30.avg)}">${fmtSpread(s.last30.avg)}</span></div>
-    <div class="tip-row"><span class="tip-key">Moyenne globale (${s.all.count} tx)</span><span class="tip-val" style="color:${colorFn(s.all.avg)}">${fmtSpread(s.all.avg)}</span></div>
+    <div class="tip-row"><span class="tip-key">${tr(`Dernière tx (${s.last.date})`, `Last trade (${s.last.date})`)}</span><span class="tip-val" style="color:${colorFn(s.last.spread)}">${fmtSpread(s.last.spread)}</span></div>
+    <div class="tip-row"><span class="tip-key">${tr(`Moyenne 30j (${s.last30.count} tx)`, `30-day average (${s.last30.count} trades)`)}</span><span class="tip-val" style="color:${colorFn(s.last30.avg)}">${fmtSpread(s.last30.avg)}</span></div>
+    <div class="tip-row"><span class="tip-key">${tr(`Moyenne globale (${s.all.count} tx)`, `Overall average (${s.all.count} trades)`)}</span><span class="tip-val" style="color:${colorFn(s.all.avg)}">${fmtSpread(s.all.avg)}</span></div>
   </div>`;
 }
 
@@ -822,31 +925,31 @@ function radarBuyCardHTML() {
   const v = radarBuyVerdict(spread);
   const gauge = radarGaugeHTML('buy', spread, { price: price, refRate: peg });
 
-  const buyLabel = s.buyData?.medianBasisLabel || `max ≥ 10\u202fk AED`;
+  const buyLabel = radarLibelleBase(s.buyData?.medianBasisLabel || `max ≥ 10\u202fk AED`);
   const binanceLine = s.buyData
-    ? `<span style="color:var(--muted)">${radarMarketName(s.buyData)} <span style="font-size:.65rem;opacity:.7">(${buyLabel})</span> : </span><button type="button" onclick="radarUpdateBuy(${s.buyData.medianPrice})" style="background:none;border:none;color:var(--accent);cursor:pointer;padding:0;font-weight:700;font-variant-numeric:tabular-nums;font-family:inherit;text-decoration:underline dotted" title="Cliquer pour synchroniser">${s.buyData.medianPrice.toFixed(4).replace('.', ',')}</button> <span style="color:var(--muted)">· meilleure ${s.buyData.topPrice.toFixed(4).replace('.', ',')}</span> ${radarLiveBadge('buy', s.lastLoadAt)}`
-    : `<span style="color:var(--yellow)">⚠ Binance indisponible — saisis le prix observé</span>`;
+    ? `<span style="color:var(--muted)">${radarMarketName(s.buyData)} <span style="font-size:.65rem;opacity:.7">(${buyLabel})</span>${tr(' : ', ': ')}</span><button type="button" onclick="radarUpdateBuy(${s.buyData.medianPrice})" style="background:none;border:none;color:var(--accent);cursor:pointer;padding:0;font-weight:700;font-variant-numeric:tabular-nums;font-family:inherit;text-decoration:underline dotted" title="${tr('Cliquer pour synchroniser', 'Click to sync')}">${fmtDec(s.buyData.medianPrice, 4)}</button> <span style="color:var(--muted)">${tr('· meilleure', '· best')} ${fmtDec(s.buyData.topPrice, 4)}</span> ${radarLiveBadge('buy', s.lastLoadAt)}`
+    : `<span style="color:var(--yellow)">${tr('⚠ Binance indisponible — saisis le prix observé', '⚠ Binance unavailable — enter the observed price')}</span>`;
 
-  const priceStr = price.toFixed(4).replace('.', ',');
+  const priceStr = fmtDec(price, 4);
 
   return `
     <div class="radar-card" style="background:var(--surface);border:2px solid ${v.color};border-radius:12px;padding:18px 20px">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px">
-        <div style="font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em">🇦🇪 Achat AED → USDT · Dubai</div>
-        <div style="font-size:.8rem;font-weight:700;color:${v.color}" id="buyVerdictPill">${v.em} ${v.label}</div>
+        <div style="font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em">${tr('🇦🇪 Achat AED → USDT · Dubai', '🇦🇪 Buy AED → USDT · Dubai')}</div>
+        <div style="font-size:.8rem;font-weight:700;color:${v.color}" id="buyVerdictPill">${v.em} ${radarLibelleVerdict(v.label)}</div>
       </div>
 
       <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
         <input type="text" inputmode="decimal" value="${priceStr}" oninput="radarUpdateBuy(this.value)"
                style="background:var(--surface2);border:2px solid var(--border);border-radius:8px;padding:8px 12px;color:var(--text);font-size:1.6rem;font-weight:800;font-variant-numeric:tabular-nums;width:140px;outline:none;font-family:inherit" />
         <div>
-          <div style="font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em">Prix observé</div>
+          <div style="font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em">${tr('Prix observé', 'Observed price')}</div>
           <div style="font-size:.78rem;color:var(--muted)">AED/USDT</div>
         </div>
       </div>
 
       <div style="margin-top:10px;font-size:.78rem;line-height:1.5">
-        <span style="color:var(--muted)">Peg AED/USD : </span><strong style="font-variant-numeric:tabular-nums">${peg.toFixed(4).replace('.', ',')}</strong><span style="color:var(--muted)"> (fixe)</span>
+        <span style="color:var(--muted)">${tr('Peg AED/USD : ', 'AED/USD peg: ')}</span><strong style="font-variant-numeric:tabular-nums">${fmtDec(peg, 4)}</strong><span style="color:var(--muted)">${tr(' (fixe)', ' (fixed)')}</span>
         <br>${binanceLine}
       </div>
 
@@ -867,36 +970,36 @@ function radarSellCardHTML() {
   const v = radarSellVerdict(spread);
   const gauge = radarGaugeHTML('sell', spread, { price: price, refRate: usdMad });
 
-  const sellLabel = s.sellData?.medianBasisLabel || `max ∈ 5\u202fk–50\u202fk MAD · moyenne top 3`;
+  const sellLabel = radarLibelleBase(s.sellData?.medianBasisLabel || `max ∈ 5\u202fk–50\u202fk MAD · moyenne top 3`);
   const binanceLine = s.sellData
-    ? `<span style="color:var(--muted)">${radarMarketName(s.sellData)} <span style="font-size:.65rem;opacity:.7">(${sellLabel})</span> : </span><button type="button" onclick="radarUpdateSell(${s.sellData.medianPrice})" style="background:none;border:none;color:var(--accent);cursor:pointer;padding:0;font-weight:700;font-variant-numeric:tabular-nums;font-family:inherit;text-decoration:underline dotted" title="Cliquer pour synchroniser">${s.sellData.medianPrice.toFixed(3).replace('.', ',')}</button> <span style="color:var(--muted)">· meilleure ${s.sellData.topPrice.toFixed(3).replace('.', ',')}</span> ${radarLiveBadge('sell', s.lastLoadAt)}`
-    : `<span style="color:var(--yellow)">⚠ Binance indisponible — saisis le prix observé</span>`;
+    ? `<span style="color:var(--muted)">${radarMarketName(s.sellData)} <span style="font-size:.65rem;opacity:.7">(${sellLabel})</span>${tr(' : ', ': ')}</span><button type="button" onclick="radarUpdateSell(${s.sellData.medianPrice})" style="background:none;border:none;color:var(--accent);cursor:pointer;padding:0;font-weight:700;font-variant-numeric:tabular-nums;font-family:inherit;text-decoration:underline dotted" title="${tr('Cliquer pour synchroniser', 'Click to sync')}">${fmtDec(s.sellData.medianPrice, 3)}</button> <span style="color:var(--muted)">${tr('· meilleure', '· best')} ${fmtDec(s.sellData.topPrice, 3)}</span> ${radarLiveBadge('sell', s.lastLoadAt)}`
+    : `<span style="color:var(--yellow)">${tr('⚠ Binance indisponible — saisis le prix observé', '⚠ Binance unavailable — enter the observed price')}</span>`;
 
   const fxStatus = s.usdMadIsLive
     ? `<span style="color:var(--green);font-size:.65rem">● live${s.usdMadDate ? ` ${s.usdMadDate}` : ''}</span>`
-    : `<span style="color:var(--yellow);font-size:.65rem">● manuel</span>`;
+    : `<span style="color:var(--yellow);font-size:.65rem">${tr('● manuel', '● manual')}</span>`;
 
-  const priceStr = price.toFixed(3).replace('.', ',');
-  const usdMadStr = usdMad.toFixed(4).replace('.', ',');
+  const priceStr = fmtDec(price, 3);
+  const usdMadStr = fmtDec(usdMad, 4);
 
   return `
     <div class="radar-card" style="background:var(--surface);border:2px solid ${v.color};border-radius:12px;padding:18px 20px">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px">
-        <div style="font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em">🇲🇦 Vente USDT → MAD · Maroc</div>
-        <div style="font-size:.8rem;font-weight:700;color:${v.color}" id="sellVerdictPill">${v.em} ${v.label}</div>
+        <div style="font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em">${tr('🇲🇦 Vente USDT → MAD · Maroc', '🇲🇦 Sell USDT → MAD · Morocco')}</div>
+        <div style="font-size:.8rem;font-weight:700;color:${v.color}" id="sellVerdictPill">${v.em} ${radarLibelleVerdict(v.label)}</div>
       </div>
 
       <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
         <input type="text" inputmode="decimal" value="${priceStr}" oninput="radarUpdateSell(this.value)"
                style="background:var(--surface2);border:2px solid var(--border);border-radius:8px;padding:8px 12px;color:var(--text);font-size:1.6rem;font-weight:800;font-variant-numeric:tabular-nums;width:140px;outline:none;font-family:inherit" />
         <div>
-          <div style="font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em">Prix observé</div>
+          <div style="font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em">${tr('Prix observé', 'Observed price')}</div>
           <div style="font-size:.78rem;color:var(--muted)">MAD/USDT</div>
         </div>
       </div>
 
       <div style="margin-top:10px;font-size:.78rem;line-height:1.6;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-        <span style="color:var(--muted)">USD/MAD :</span>
+        <span style="color:var(--muted)">${tr('USD/MAD :', 'USD/MAD:')}</span>
         <input type="text" inputmode="decimal" value="${usdMadStr}" oninput="radarUpdateUsdMad(this.value)"
                style="background:var(--surface2);border:1px solid var(--border);border-radius:5px;padding:3px 7px;color:var(--text);font-size:.82rem;font-weight:700;font-variant-numeric:tabular-nums;width:80px;outline:none;font-family:inherit" />
         ${fxStatus}
@@ -1046,10 +1149,10 @@ function radarToggleKnownMerchant(side, nickname) {
     const st = sec.querySelector('.st');
     if (!st) return;
     const label = st.textContent || '';
-    if (label.includes('Top 10 offres Binance P2P — Achat AED') && buyOffers) {
+    if ((label.includes('Top 10 offres Binance P2P — Achat AED') || label.includes('Top 10 Binance P2P offers — Buy AED')) && buyOffers) {
       const tmp = document.createElement('div'); tmp.innerHTML = buyOffers;
       sec.replaceWith(tmp.firstElementChild);
-    } else if (label.includes('Top 10 offres Binance P2P — Vente USDT') && sellOffers) {
+    } else if ((label.includes('Top 10 offres Binance P2P — Vente USDT') || label.includes('Top 10 Binance P2P offers — Sell USDT')) && sellOffers) {
       const tmp = document.createElement('div'); tmp.innerHTML = sellOffers;
       sec.replaceWith(tmp.firstElementChild);
     }
@@ -1071,16 +1174,16 @@ function radarRestoreFocus(container, selector, displayValue) {
 }
 
 function radarBuyAdvice(label, pct) {
-  if (label === 'Excellent') return 'Fonce : prix très proche du peg, quasiment pas de premium payé.';
-  if (label === 'Bon')       return 'OK pour acheter — premium acceptable (< 0,35 % au-dessus du peg).';
-  if (label === 'Moyen')     return 'Surveille — si tu dois absolument acheter, passe par la meilleure offre. Sinon, attends.';
-  return 'Attends — premium > 0,70 % au-dessus du peg, le marché est tendu côté buy.';
+  if (label === 'Excellent') return tr('Fonce : prix très proche du peg, quasiment pas de premium payé.', 'Go for it: price very close to the peg, almost no premium paid.');
+  if (label === 'Bon')       return tr('OK pour acheter — premium acceptable (< 0,35 % au-dessus du peg).', 'OK to buy — acceptable premium (< 0.35% above the peg).');
+  if (label === 'Moyen')     return tr('Surveille — si tu dois absolument acheter, passe par la meilleure offre. Sinon, attends.', 'Keep watching — if you really must buy, take the best offer. Otherwise, wait.');
+  return tr('Attends — premium > 0,70 % au-dessus du peg, le marché est tendu côté buy.', 'Wait — premium > 0.70% above the peg, the market is tight on the buy side.');
 }
 function radarSellAdvice(label, pct) {
-  if (label === 'Excellent') return 'Vends maintenant — premium > 5 % au-dessus du marché, très rare.';
-  if (label === 'Bon')       return 'Bon moment pour vendre — premium > 3 %, dans ta zone historique de confort.';
-  if (label === 'Moyen')     return 'Acceptable mais pas optimal — vends si tu as besoin de cash, sinon patiente un peu.';
-  return 'N\'urge pas — premium < 1 %, attends une meilleure fenêtre (demande MAD variable selon les jours).';
+  if (label === 'Excellent') return tr('Vends maintenant — premium > 5 % au-dessus du marché, très rare.', 'Sell now — premium > 5% above the market, very rare.');
+  if (label === 'Bon')       return tr('Bon moment pour vendre — premium > 3 %, dans ta zone historique de confort.', 'Good time to sell — premium > 3%, within your historical comfort zone.');
+  if (label === 'Moyen')     return tr('Acceptable mais pas optimal — vends si tu as besoin de cash, sinon patiente un peu.', 'Acceptable but not optimal — sell if you need cash, otherwise wait a little.');
+  return tr('N\'urge pas — premium < 1 %, attends une meilleure fenêtre (demande MAD variable selon les jours).', 'No rush — premium < 1%, wait for a better window (MAD demand varies from day to day).');
 }
 
 // ---- SPREAD HISTORY (poller GitHub Actions, toutes les 6h) --------
@@ -1096,8 +1199,8 @@ function radarSpreadHistorySection() {
   const hist = (DATA.fxP2P && DATA.fxP2P.history) || [];
   if (!hist.length) {
     return `<div class="s">
-      <div class="st">Historique du spread P2P</div>
-      <div class="n">Aucun historique encore disponible. Le poller GitHub Actions tourne toutes les 6h et accumulera les entrées au fil du temps. Reviens dans quelques heures !</div>
+      <div class="st">${tr('Historique du spread P2P', 'P2P spread history')}</div>
+      <div class="n">${tr('Aucun historique encore disponible. Le poller GitHub Actions tourne toutes les 6h et accumulera les entrées au fil du temps. Reviens dans quelques heures !', 'No history available yet. The GitHub Actions poller runs every 6h and will build up entries over time. Check back in a few hours!')}</div>
     </div>`;
   }
 
@@ -1117,8 +1220,8 @@ function radarSpreadHistorySection() {
     return `<button type="button" onclick="window.radarSetHistRange('${val}')" style="appearance:none;background:${active?'var(--accent)':'transparent'};color:${active?'#fff':'var(--muted)'};border:1px solid var(--border);border-radius:6px;padding:4px 12px;font-size:.72rem;font-weight:600;cursor:pointer;font-family:inherit">${label}</button>`;
   };
   const rangeBar = `<div style="display:flex;gap:6px;margin-bottom:14px">
-    ${rangeBtn('7', '7 jours')}${rangeBtn('30', '30 jours')}${rangeBtn('90', '90 jours')}${rangeBtn('all', 'Tout')}
-    <span style="margin-left:auto;font-size:.7rem;color:var(--muted);align-self:center">${window_.length} points · poll toutes les 6h</span>
+    ${rangeBtn('7', tr('7 jours', '7 days'))}${rangeBtn('30', tr('30 jours', '30 days'))}${rangeBtn('90', tr('90 jours', '90 days'))}${rangeBtn('all', tr('Tout', 'All'))}
+    <span style="margin-left:auto;font-size:.7rem;color:var(--muted);align-self:center">${window_.length} ${tr('points · poll toutes les 6h', 'points · polled every 6h')}</span>
   </div>`;
 
   // Une mini-carte par côté avec sparkline + stats
@@ -1126,13 +1229,13 @@ function radarSpreadHistorySection() {
   const sellChart = radarSparklineCard('sell', window_);
 
   return `<div class="s">
-    <div class="st">Historique du spread P2P</div>
+    <div class="st">${tr('Historique du spread P2P', 'P2P spread history')}</div>
     ${rangeBar}
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:14px">
       ${buyChart}
       ${sellChart}
     </div>
-    <div class="n" style="margin-top:10px;font-size:.7rem">Auto-collecté toutes les 6h par GitHub Actions (cf. <code>.github/workflows/poll-p2p.yml</code>). Median sur les 10 meilleures offres ≥ 10k AED / 20k MAD. Spread BUY = vs peg 3,6725. Spread SELL = vs USD/MAD live (fawazahmed0).</div>
+    <div class="n" style="margin-top:10px;font-size:.7rem">${tr('Auto-collecté toutes les 6h par GitHub Actions (cf. <code>.github/workflows/poll-p2p.yml</code>). Median sur les 10 meilleures offres ≥ 10k AED / 20k MAD. Spread BUY = vs peg 3,6725. Spread SELL = vs USD/MAD live (fawazahmed0).', 'Auto-collected every 6h by GitHub Actions (see <code>.github/workflows/poll-p2p.yml</code>). Median of the 10 best offers ≥ 10k AED / 20k MAD. BUY spread = vs peg 3.6725. SELL spread = vs live USD/MAD (fawazahmed0).')}</div>
   </div>`;
 }
 
@@ -1144,7 +1247,7 @@ window.radarSetHistRange = function(val) {
   const sections = body.querySelectorAll('.s');
   for (const sec of sections) {
     const st = sec.querySelector('.st');
-    if (st && st.textContent.trim().startsWith('Historique du spread')) {
+    if (st && (st.textContent.trim().startsWith('Historique du spread') || st.textContent.trim().startsWith('P2P spread history'))) {
       const tmp = document.createElement('div');
       tmp.innerHTML = radarSpreadHistorySection();
       sec.replaceWith(tmp.firstElementChild);
@@ -1160,11 +1263,11 @@ window._radarChartData = window._radarChartData || {};
 
 function radarSparklineCard(side, entries) {
   const isBuy = side === 'buy';
-  const title = isBuy ? '🇦🇪 Achat AED → USDT (spread vs peg)'
-                      : '🇲🇦 Vente USDT → MAD (spread vs marché)';
+  const title = isBuy ? tr('🇦🇪 Achat AED → USDT (spread vs peg)', '🇦🇪 Buy AED → USDT (spread vs peg)')
+                      : tr('🇲🇦 Vente USDT → MAD (spread vs marché)', '🇲🇦 Sell USDT → MAD (spread vs market)');
   // Spread "bon" : pour buy = bas (vert si ≤ 0.35), pour sell = haut (vert si ≥ 3.0)
   const goodThreshold = isBuy ? 0.35 : 3.0;
-  const directionTag  = isBuy ? '↓ bon' : '↑ bon';
+  const directionTag  = isBuy ? tr('↓ bon', '↓ good') : tr('↑ bon', '↑ good');
 
   // Filtre les entrées valides (non-null pour ce côté)
   const series = entries
@@ -1174,7 +1277,7 @@ function radarSparklineCard(side, entries) {
   if (!series.length) {
     return `<div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px 16px">
       <div style="font-size:.78rem;font-weight:700;margin-bottom:8px">${title}</div>
-      <div style="font-size:.75rem;color:var(--muted)">Pas de données pour cette période.</div>
+      <div style="font-size:.75rem;color:var(--muted)">${tr('Pas de données pour cette période.', 'No data for this period.')}</div>
     </div>`;
   }
 
@@ -1260,7 +1363,7 @@ function radarSparklineCard(side, entries) {
   const tooltipId = `radarChartTooltip-${side}`;
   const crosshairId = `radarCrosshair-${side}`;
   const hoverDotId = `radarHoverDot-${side}`;
-  const threshLabel = isBuy ? `≤ ${goodThreshold}% bon` : `≥ ${goodThreshold}% bon`;
+  const threshLabel = isBuy ? tr(`≤ ${goodThreshold}% bon`, `≤ ${goodThreshold}% good`) : tr(`≥ ${goodThreshold}% bon`, `≥ ${goodThreshold}% good`);
 
   const svg = `<svg id="${svgId}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"
     style="width:100%;height:140px"
@@ -1309,10 +1412,10 @@ function radarSparklineCard(side, entries) {
       </div>
     </div>
     <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px;font-size:.7rem">
-      <div><div style="color:var(--muted);font-size:.62rem;text-transform:uppercase">Dernier</div><div style="font-weight:700;color:${goodLast?'var(--green)':'var(--red)'}">${fmt(last)}</div></div>
-      <div><div style="color:var(--muted);font-size:.62rem;text-transform:uppercase">Moyenne</div><div style="font-weight:700;color:${goodAvg?'var(--green)':'var(--yellow)'}">${fmt(avg)}</div></div>
-      <div><div style="color:var(--muted);font-size:.62rem;text-transform:uppercase">${isBuy?'Min (bon)':'Max (bon)'}</div><div style="font-weight:700;color:var(--green)">${fmt(isBuy?min:max)}</div></div>
-      <div><div style="color:var(--muted);font-size:.62rem;text-transform:uppercase">Tendance</div><div style="font-weight:700;color:${trendColor}">${trendIcon} ${fmt(lastVsAvg)}</div></div>
+      <div><div style="color:var(--muted);font-size:.62rem;text-transform:uppercase">${tr('Dernier', 'Last')}</div><div style="font-weight:700;color:${goodLast?'var(--green)':'var(--red)'}">${fmt(last)}</div></div>
+      <div><div style="color:var(--muted);font-size:.62rem;text-transform:uppercase">${tr('Moyenne', 'Average')}</div><div style="font-weight:700;color:${goodAvg?'var(--green)':'var(--yellow)'}">${fmt(avg)}</div></div>
+      <div><div style="color:var(--muted);font-size:.62rem;text-transform:uppercase">${isBuy?tr('Min (bon)', 'Min (good)'):tr('Max (bon)', 'Max (good)')}</div><div style="font-weight:700;color:var(--green)">${fmt(isBuy?min:max)}</div></div>
+      <div><div style="color:var(--muted);font-size:.62rem;text-transform:uppercase">${tr('Tendance', 'Trend')}</div><div style="font-weight:700;color:${trendColor}">${trendIcon} ${fmt(lastVsAvg)}</div></div>
     </div>
   </div>`;
 }
@@ -1404,7 +1507,7 @@ window.radarChartHover = function(evt, side) {
     const valEl = tip.querySelector('.tt-val');
     valEl.textContent = `${verdictEmoji} ${spreadStr}`;
     valEl.style.color = color;
-    tip.querySelector('.tt-extra').textContent = `${diffVsAvg >= 0 ? '+' : ''}${diffVsAvg.toFixed(2)}% vs moyenne`;
+    tip.querySelector('.tt-extra').textContent = `${diffVsAvg >= 0 ? '+' : ''}${diffVsAvg.toFixed(2)}${tr('% vs moyenne', '% vs average')}`;
     tip.classList.add('show');
   }
 };
@@ -1446,39 +1549,39 @@ function radarHistoricalContext(buy, sell, fx, peg) {
   let buyPositioning = '';
   if (buy && bestBuy && worstBuy) {
     const p = buy.medianPrice;
-    if (p <= bestBuy.prix) buyPositioning = `<span style="color:var(--green)">🏆 Meilleur que ton record historique (${bestBuy.prix.toFixed(4).replace('.', ',')} le ${bestBuy.date}).</span>`;
-    else if (p <= avgBuy) buyPositioning = `<span style="color:var(--green)">Meilleur que ta moyenne historique (${avgBuy.toFixed(4).replace('.', ',')}).</span>`;
-    else if (p <= worstBuy.prix) buyPositioning = `<span style="color:var(--yellow)">Au-dessus de ta moyenne (${avgBuy.toFixed(4).replace('.', ',')}) mais en-dessous de ton pire achat (${worstBuy.prix.toFixed(4).replace('.', ',')}).</span>`;
-    else buyPositioning = `<span style="color:var(--red)">⚠️ Pire que ton pire achat historique (${worstBuy.prix.toFixed(4).replace('.', ',')}).</span>`;
+    if (p <= bestBuy.prix) buyPositioning = `<span style="color:var(--green)">${tr(`🏆 Meilleur que ton record historique (${fmtDec(bestBuy.prix, 4)} le ${bestBuy.date}).`, `🏆 Better than your all-time record (${fmtDec(bestBuy.prix, 4)} on ${bestBuy.date}).`)}</span>`;
+    else if (p <= avgBuy) buyPositioning = `<span style="color:var(--green)">${tr(`Meilleur que ta moyenne historique (${fmtDec(avgBuy, 4)}).`, `Better than your historical average (${fmtDec(avgBuy, 4)}).`)}</span>`;
+    else if (p <= worstBuy.prix) buyPositioning = `<span style="color:var(--yellow)">${tr(`Au-dessus de ta moyenne (${fmtDec(avgBuy, 4)}) mais en-dessous de ton pire achat (${fmtDec(worstBuy.prix, 4)}).`, `Above your average (${fmtDec(avgBuy, 4)}) but below your worst buy (${fmtDec(worstBuy.prix, 4)}).`)}</span>`;
+    else buyPositioning = `<span style="color:var(--red)">${tr(`⚠️ Pire que ton pire achat historique (${fmtDec(worstBuy.prix, 4)}).`, `⚠️ Worse than your worst-ever buy (${fmtDec(worstBuy.prix, 4)}).`)}</span>`;
   }
   let sellPositioning = '';
   if (sell && fx && bestSell && worstSell) {
     const curPct = ((sell.medianPrice - fx.usdMad) / fx.usdMad) * 100;
-    if (curPct >= bestSell.pct) sellPositioning = `<span style="color:var(--green)">🏆 Meilleur que ta meilleure vente historique (+${bestSell.pct.toFixed(2)}% le ${bestSell.date}).</span>`;
-    else if (curPct >= avgSellPct) sellPositioning = `<span style="color:var(--green)">Meilleur que ton premium moyen (+${avgSellPct.toFixed(2)}%).</span>`;
-    else if (curPct >= worstSell.pct) sellPositioning = `<span style="color:var(--yellow)">En-dessous de ta moyenne (+${avgSellPct.toFixed(2)}%) mais au-dessus de ta pire vente (+${worstSell.pct.toFixed(2)}%).</span>`;
-    else sellPositioning = `<span style="color:var(--red)">⚠️ Pire que ta pire vente historique (+${worstSell.pct.toFixed(2)}%).</span>`;
+    if (curPct >= bestSell.pct) sellPositioning = `<span style="color:var(--green)">${tr(`🏆 Meilleur que ta meilleure vente historique (+${bestSell.pct.toFixed(2)}% le ${bestSell.date}).`, `🏆 Better than your best-ever sale (+${bestSell.pct.toFixed(2)}% on ${bestSell.date}).`)}</span>`;
+    else if (curPct >= avgSellPct) sellPositioning = `<span style="color:var(--green)">${tr(`Meilleur que ton premium moyen (+${avgSellPct.toFixed(2)}%).`, `Better than your average premium (+${avgSellPct.toFixed(2)}%).`)}</span>`;
+    else if (curPct >= worstSell.pct) sellPositioning = `<span style="color:var(--yellow)">${tr(`En-dessous de ta moyenne (+${avgSellPct.toFixed(2)}%) mais au-dessus de ta pire vente (+${worstSell.pct.toFixed(2)}%).`, `Below your average (+${avgSellPct.toFixed(2)}%) but above your worst sale (+${worstSell.pct.toFixed(2)}%).`)}</span>`;
+    else sellPositioning = `<span style="color:var(--red)">${tr(`⚠️ Pire que ta pire vente historique (+${worstSell.pct.toFixed(2)}%).`, `⚠️ Worse than your worst-ever sale (+${worstSell.pct.toFixed(2)}%).`)}</span>`;
   }
 
   return `
     <div class="s">
-      <div class="st">Contexte historique</div>
+      <div class="st">${tr('Contexte historique', 'Historical context')}</div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px">
         <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px 16px">
-          <div style="font-size:.78rem;font-weight:700;margin-bottom:8px">Achats AED → USDT (${l2.length} tx)</div>
+          <div style="font-size:.78rem;font-weight:700;margin-bottom:8px">${tr(`Achats AED → USDT (${l2.length} tx)`, `AED → USDT buys (${l2.length} trades)`)}</div>
           <div style="font-size:.78rem;line-height:1.7">
-            <div>Meilleur : <strong>${bestBuy ? bestBuy.prix.toFixed(4).replace('.', ',') : '—'}</strong> ${bestBuy ? `<span style="color:var(--muted)">(${bestBuy.date})</span>` : ''}</div>
-            <div>Moyenne : <strong>${avgBuy ? avgBuy.toFixed(4).replace('.', ',') : '—'}</strong></div>
-            <div>Pire : <strong>${worstBuy ? worstBuy.prix.toFixed(4).replace('.', ',') : '—'}</strong> ${worstBuy ? `<span style="color:var(--muted)">(${worstBuy.date})</span>` : ''}</div>
+            <div>${tr('Meilleur : ', 'Best: ')}<strong>${bestBuy ? fmtDec(bestBuy.prix, 4) : '—'}</strong> ${bestBuy ? `<span style="color:var(--muted)">(${bestBuy.date})</span>` : ''}</div>
+            <div>${tr('Moyenne : ', 'Average: ')}<strong>${avgBuy ? fmtDec(avgBuy, 4) : '—'}</strong></div>
+            <div>${tr('Pire : ', 'Worst: ')}<strong>${worstBuy ? fmtDec(worstBuy.prix, 4) : '—'}</strong> ${worstBuy ? `<span style="color:var(--muted)">(${worstBuy.date})</span>` : ''}</div>
           </div>
           ${buyPositioning ? `<div style="font-size:.76rem;margin-top:10px">${buyPositioning}</div>` : ''}
         </div>
         <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px 16px">
-          <div style="font-size:.78rem;font-weight:700;margin-bottom:8px">Ventes USDT → MAD (${l3.length} tx)</div>
+          <div style="font-size:.78rem;font-weight:700;margin-bottom:8px">${tr(`Ventes USDT → MAD (${l3.length} tx)`, `USDT → MAD sales (${l3.length} trades)`)}</div>
           <div style="font-size:.78rem;line-height:1.7">
-            <div>Meilleure : <strong>+${bestSell ? bestSell.pct.toFixed(2) : '—'}%</strong> ${bestSell ? `<span style="color:var(--muted)">(${bestSell.date}, prix ${bestSell.prix.toFixed(3).replace('.', ',')})</span>` : ''}</div>
-            <div>Moyenne : <strong>+${avgSellPct ? avgSellPct.toFixed(2) : '—'}%</strong> <span style="color:var(--muted)">(prix ${avgSellPrice.toFixed(3).replace('.', ',')})</span></div>
-            <div>Pire : <strong>+${worstSell ? worstSell.pct.toFixed(2) : '—'}%</strong> ${worstSell ? `<span style="color:var(--muted)">(${worstSell.date}, prix ${worstSell.prix.toFixed(3).replace('.', ',')})</span>` : ''}</div>
+            <div>${tr('Meilleure : ', 'Best: ')}<strong>+${bestSell ? bestSell.pct.toFixed(2) : '—'}%</strong> ${bestSell ? `<span style="color:var(--muted)">(${bestSell.date}, ${tr('prix', 'price')} ${fmtDec(bestSell.prix, 3)})</span>` : ''}</div>
+            <div>${tr('Moyenne : ', 'Average: ')}<strong>+${avgSellPct ? avgSellPct.toFixed(2) : '—'}%</strong> <span style="color:var(--muted)">(${tr('prix', 'price')} ${fmtDec(avgSellPrice, 3)})</span></div>
+            <div>${tr('Pire : ', 'Worst: ')}<strong>+${worstSell ? worstSell.pct.toFixed(2) : '—'}%</strong> ${worstSell ? `<span style="color:var(--muted)">(${worstSell.date}, ${tr('prix', 'price')} ${fmtDec(worstSell.prix, 3)})</span>` : ''}</div>
           </div>
           ${sellPositioning ? `<div style="font-size:.76rem;margin-top:10px">${sellPositioning}</div>` : ''}
         </div>
@@ -1490,13 +1593,13 @@ function radarHistoricalContext(buy, sell, fx, peg) {
 // ---- OFFERS TABLE --------------------------------------------------
 function radarOffersTable(data, tradeType, refRate) {
   const minLabel = data.medianBasisLabel
-    ? ` <span style="font-size:.65rem;font-weight:500;color:var(--muted);text-transform:none;letter-spacing:0">(${data.medianBasisLabel})</span>`
+    ? ` <span style="font-size:.65rem;font-weight:500;color:var(--muted);text-transform:none;letter-spacing:0">(${radarLibelleBase(data.medianBasisLabel)})</span>`
     : '';
   const title = tradeType === 'BUY'
-    ? `🇦🇪 Top 10 offres Binance P2P — Achat AED → USDT${minLabel}`
-    : `🇲🇦 Top 10 offres Binance P2P — Vente USDT → MAD${minLabel}`;
-  const priceLabel = tradeType === 'BUY' ? 'Prix AED/USDT' : 'Prix MAD/USDT';
-  const refLabel   = tradeType === 'BUY' ? 'Spread vs peg' : 'Spread vs marché';
+    ? `${tr('🇦🇪 Top 10 offres Binance P2P — Achat AED → USDT', '🇦🇪 Top 10 Binance P2P offers — Buy AED → USDT')}${minLabel}`
+    : `${tr('🇲🇦 Top 10 offres Binance P2P — Vente USDT → MAD', '🇲🇦 Top 10 Binance P2P offers — Sell USDT → MAD')}${minLabel}`;
+  const priceLabel = tradeType === 'BUY' ? tr('Prix AED/USDT', 'AED/USDT price') : tr('Prix MAD/USDT', 'MAD/USDT price');
+  const refLabel   = tradeType === 'BUY' ? 'Spread vs peg' : tr('Spread vs marché', 'Spread vs market');
 
   // Classifier chaque marchand en 3 niveaux (voir radarClassifyMerchant).
   const classifyFn = (name) => radarClassifyMerchant(tradeType, name);
@@ -1521,22 +1624,24 @@ function radarOffersTable(data, tradeType, refRate) {
     // Base64 sidesteps HTML attribute escaping for nicknames with quotes.
     const safeArg = 'atob(\'' + btoa(unescape(encodeURIComponent(merchantName))) + '\')';
     const decodedCall = `radarToggleKnownMerchant('${tradeType}', decodeURIComponent(escape(${safeArg})))`;
-    const toggleTitle = level === 'new'      ? 'Cliquer pour marquer comme RIB validé' :
-                        level === 'known'    ? 'Cliquer pour marquer comme Confirmé (tx réussie)' :
-                                               'Cliquer pour retirer (revient à Nouveau)';
+    const toggleTitle = level === 'new'      ? tr('Cliquer pour marquer comme RIB validé', 'Click to mark bank details as validated') :
+                        level === 'known'    ? tr('Cliquer pour marquer comme Confirmé (tx réussie)', 'Click to mark as Confirmed (successful trade)') :
+                                               tr('Cliquer pour retirer (revient à Nouveau)', 'Click to remove (back to New)');
     const toggleBtn = `<button type="button" onclick="${decodedCall}" title="${toggleTitle}" style="background:none;border:none;color:${lvl.badgeColor};cursor:pointer;padding:0 2px;font-size:.85rem;line-height:1;opacity:${lvl.toggleOpacity}">${lvl.icon}</button>`;
     const levelBadge = level === 'new'
-      ? `<span class="b w" style="font-size:.6rem;margin-left:4px;opacity:.7" title="RIB à ajouter — 4h de validation avant de pouvoir trader">🆕 Nouveau</span>`
+      ? `<span class="b w" style="font-size:.6rem;margin-left:4px;opacity:.7" title="${tr('RIB à ajouter — 4h de validation avant de pouvoir trader', 'Bank details to add — 4h validation before you can trade')}">${tr('🆕 Nouveau', '🆕 New')}</span>`
       : level === 'known'
-        ? `<span class="b i" style="font-size:.6rem;margin-left:4px" title="Orders passés mais aucun Completed — RIB probablement déjà enregistré">🔸 RIB validé</span>`
-        : `<span class="b ok" style="font-size:.6rem;margin-left:4px" title="Au moins une transaction Completed — fiable + RIB validé">⭐ Confirmé</span>`;
-    const payShort = (o.payMethods || []).slice(0, 3).join(', ') + (o.payMethods.length > 3 ? ` +${o.payMethods.length - 3}` : '');
+        ? `<span class="b i" style="font-size:.6rem;margin-left:4px" title="${tr('Orders passés mais aucun Completed — RIB probablement déjà enregistré', 'Orders placed but none Completed — bank details probably already saved')}">${tr('🔸 RIB validé', '🔸 Bank details OK')}</span>`
+        : `<span class="b ok" style="font-size:.6rem;margin-left:4px" title="${tr('Au moins une transaction Completed — fiable + RIB validé', 'At least one Completed trade — reliable + bank details validated')}">${tr('⭐ Confirmé', '⭐ Confirmed')}</span>`;
+    // Pseudonyme et moyens de paiement viennent de Binance : texte, jamais balisage.
+    const payList = Array.isArray(o.payMethods) ? o.payMethods : [];
+    const payShort = payList.slice(0, 3).map(echapperHTML).join(', ') + (payList.length > 3 ? ` +${payList.length - 3}` : '');
     const decimals = tradeType === 'BUY' ? 4 : 3;
     const rowStyle = lvl.rowBg ? ` style="background:${lvl.rowBg}"` : '';
     rows += `<tr${rowStyle}>
       <td>${i+1}</td>
-      <td style="white-space:nowrap">${toggleBtn} <strong>${merchantName.substring(0, 24)}</strong>${merchantType}${levelBadge}</td>
-      <td class="a" style="font-weight:700">${o.price.toFixed(decimals).replace('.', ',')}</td>
+      <td style="white-space:nowrap">${toggleBtn} <strong>${echapperHTML(String(merchantName).substring(0, 24))}</strong>${merchantType}${levelBadge}</td>
+      <td class="a" style="font-weight:700">${fmtDec(o.price, decimals)}</td>
       <td class="a" style="color:${color}">${spread >= 0 ? '+' : ''}${spread.toFixed(2)}%</td>
       <td class="a">${fmtPlain(Math.round(o.minSingleTransAmount))}–${fmtPlain(Math.round(o.maxSingleTransAmount))}</td>
       <td style="font-size:.7rem">${payShort || '—'}</td>
@@ -1548,27 +1653,30 @@ function radarOffersTable(data, tradeType, refRate) {
   const counts = { confirmed: 0, known: 0, new: 0 };
   data.offers.forEach(o => { counts[classifyFn(o.merchant || '')]++; });
   const parts = [];
-  if (counts.confirmed > 0) parts.push(`<span style="color:var(--green)">${counts.confirmed} ⭐ confirmés</span>`);
-  if (counts.known > 0)     parts.push(`<span style="color:var(--accent)">${counts.known} 🔸 RIB ok</span>`);
-  if (parts.length === 0)   parts.push(`<span style="color:var(--muted)">0 connus</span>`);
+  if (counts.confirmed > 0) parts.push(`<span style="color:var(--green)">${counts.confirmed} ${tr('⭐ confirmés', '⭐ confirmed')}</span>`);
+  if (counts.known > 0)     parts.push(`<span style="color:var(--accent)">${counts.known} ${tr('🔸 RIB ok', '🔸 bank OK')}</span>`);
+  if (parts.length === 0)   parts.push(`<span style="color:var(--muted)">${tr('0 connus', '0 known')}</span>`);
   const knownSummary = ` <span style="font-size:.65rem;font-weight:500;text-transform:none;letter-spacing:0">· ${parts.join(' · ')}</span>`;
 
   const helperNote = `<div style="font-size:.7rem;color:var(--muted);margin-top:6px;margin-bottom:8px;line-height:1.5">
-    <strong>⭐ Confirmé</strong> = au moins une tx <em>Completed</em> dans ton historique Binance (le + fiable, RIB validé).
+    ${tr(`<strong>⭐ Confirmé</strong> = au moins une tx <em>Completed</em> dans ton historique Binance (le + fiable, RIB validé).
     <strong>🔸 RIB validé</strong> = order passé (peut-être cancellé) — RIB probablement déjà ajouté à la banque.
     <strong>🆕 Nouveau</strong> = jamais interagi, nécessite ajout RIB + ~4h de validation.
-    Clique sur l'icône à gauche d'un marchand pour le cycler (nouveau → RIB → confirmé → nouveau).
+    Clique sur l'icône à gauche d'un marchand pour le cycler (nouveau → RIB → confirmé → nouveau).`, `<strong>⭐ Confirmed</strong> = at least one <em>Completed</em> trade in your Binance history (most reliable, bank details validated).
+    <strong>🔸 Bank details OK</strong> = order placed (possibly cancelled) — bank details probably already added at the bank.
+    <strong>🆕 New</strong> = never traded with; needs bank details added + ~4h validation.
+    Click the icon to the left of a merchant to cycle it (new → bank details → confirmed → new).`)}
   </div>`;
 
   return `<div class="s"><div class="st">${title}${knownSummary}</div>${helperNote}<table class="radar-offers">
     <thead><tr>
       <th>#</th>
-      <th>Marchand</th>
+      <th>${tr('Marchand', 'Merchant')}</th>
       <th style="text-align:right">${priceLabel}</th>
       <th style="text-align:right">${refLabel}</th>
-      <th style="text-align:right">Min–Max ${data.fiat}</th>
-      <th>Paiement</th>
-      <th style="text-align:right">Taux (30j) / ordres</th>
+      <th style="text-align:right">Min–Max ${echapperHTML(data.fiat)}</th>
+      <th>${tr('Paiement', 'Payment')}</th>
+      <th style="text-align:right">${tr('Taux (30j) / ordres', 'Completion rate (30d) / orders')}</th>
     </tr></thead>
     <tbody>${rows}</tbody>
   </table></div>`;
@@ -1588,23 +1696,23 @@ function radarRenderOffline(err, fx) {
   if (!body) return;
   body.innerHTML = `
     <div style="background:var(--surface);border:1px solid var(--red);border-radius:10px;padding:16px 20px;margin-bottom:16px">
-      <div style="font-size:.88rem;font-weight:700;color:var(--red)">✗ Binance P2P inatteignable</div>
+      <div style="font-size:.88rem;font-weight:700;color:var(--red)">${tr('✗ Binance P2P inatteignable', '✗ Binance P2P unreachable')}</div>
       <div style="font-size:.78rem;color:var(--muted);margin-top:6px">
-        L'API publique Binance P2P n'a pas répondu (CORS, rate limit, ou panne temporaire). Le navigateur bloque peut-être la requête cross-origin.
-        ${err ? `<br><code style="font-size:.7rem;opacity:.7">${(err.message || String(err)).substring(0, 140)}</code>` : ''}
-        <br>Clique sur <strong>Rafraîchir</strong> dans quelques secondes — le service se rétablit généralement vite.
+        ${tr('L\'API publique Binance P2P n\'a pas répondu (CORS, rate limit, ou panne temporaire). Le navigateur bloque peut-être la requête cross-origin.', 'Binance\'s public P2P API did not respond (CORS, rate limit or temporary outage). The browser may be blocking the cross-origin request.')}
+        ${err ? `<br><code style="font-size:.7rem;opacity:.7">${echapperHTML((err.message || String(err)).substring(0, 140))}</code>` : ''}
+        <br>${tr('Clique sur <strong>Rafraîchir</strong> dans quelques secondes — le service se rétablit généralement vite.', 'Click <strong>Refresh</strong> in a few seconds — the service usually recovers quickly.')}
       </div>
     </div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px">
       <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px 16px">
-        <div style="font-size:.72rem;color:var(--muted);text-transform:uppercase">🇦🇪 Achat AED → USDT — moyenne historique</div>
-        <div style="font-size:1.4rem;font-weight:700;margin-top:6px">${avgBuy ? avgBuy.toFixed(4).replace('.', ',') : '—'}</div>
-        <div style="font-size:.72rem;color:var(--muted);margin-top:4px">peg ${peg.toFixed(4).replace('.', ',')} · cible ≤ ${(peg * 1.0035).toFixed(4).replace('.', ',')}</div>
+        <div style="font-size:.72rem;color:var(--muted);text-transform:uppercase">${tr('🇦🇪 Achat AED → USDT — moyenne historique', '🇦🇪 Buy AED → USDT — historical average')}</div>
+        <div style="font-size:1.4rem;font-weight:700;margin-top:6px">${avgBuy ? fmtDec(avgBuy, 4) : '—'}</div>
+        <div style="font-size:.72rem;color:var(--muted);margin-top:4px">peg ${fmtDec(peg, 4)} · ${tr('cible', 'target')} ≤ ${fmtDec(peg * 1.0035, 4)}</div>
       </div>
       <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px 16px">
-        <div style="font-size:.72rem;color:var(--muted);text-transform:uppercase">🇲🇦 Vente USDT → MAD — moyenne historique</div>
-        <div style="font-size:1.4rem;font-weight:700;margin-top:6px">${avgSell ? avgSell.toFixed(3).replace('.', ',') : '—'}</div>
-        <div style="font-size:.72rem;color:var(--muted);margin-top:4px">${fx ? `USD/MAD live ${fx.usdMad.toFixed(4).replace('.', ',')}` : 'USD/MAD live indisponible'}</div>
+        <div style="font-size:.72rem;color:var(--muted);text-transform:uppercase">${tr('🇲🇦 Vente USDT → MAD — moyenne historique', '🇲🇦 Sell USDT → MAD — historical average')}</div>
+        <div style="font-size:1.4rem;font-weight:700;margin-top:6px">${avgSell ? fmtDec(avgSell, 3) : '—'}</div>
+        <div style="font-size:.72rem;color:var(--muted);margin-top:4px">${fx ? `USD/MAD live ${fmtDec(fx.usdMad, 4)}` : tr('USD/MAD live indisponible', 'USD/MAD live unavailable')}</div>
       </div>
     </div>
   `;
