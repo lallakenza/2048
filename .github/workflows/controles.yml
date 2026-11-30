@@ -33,4 +33,4 @@ jobs:
           set -e
           for f in $(git ls-files '*.js' | grep -v '\.enc\.js$'); do node --check "$f"; done
       - name: Tests sur fixtures et règles de publication
-        run: node --test tests/
+        run: node --test tests/*.test.js

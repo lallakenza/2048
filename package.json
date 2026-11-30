@@ -3,10 +3,10 @@
   "private": true,
   "description": "Outils de contrôle du site 2048 (aucune dépendance). Jamais publié.",
   "scripts": {
-    "test": "node --test tests/",
+    "test": "node --test tests/*.test.js",
     "confidentialite": "node scripts/confidentialite-locale.js",
     "verify": "node verify.js",
-    "controles": "node --test tests/ && node scripts/confidentialite-locale.js && node verify.js",
+    "controles": "node --test tests/*.test.js && node scripts/confidentialite-locale.js && node verify.js",
     "verifier:deploiement": "node scripts-verifier-artefact.js"
   }
 }
