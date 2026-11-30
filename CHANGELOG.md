@@ -26,6 +26,29 @@ Mise à jour de données seule (pas de changement de version).
 
 ## `v7.41` — 2026-11-30
 
+### Correction du 30/11 (soir) — les 150 000 DH de novembre étaient pour Bob
+Le « Suivi des virements » Attijariwafa donne le motif de chaque ordre, que le relevé
+n'affiche pas. Quatre virements de novembre vers le compte d'Azarkan portent
+**« Remboursement hamza »** : 50 000 + 10 000 + 40 000 le 29/11 et 50 000 le 30/11. Ce
+sont des **dispatchs Bob**, pas des reversements à Augustin — même bénéficiaire bancaire,
+destinataire final différent. Ils passent dans `bob2026.virements` avec `dispatchFor: 'bob'`.
+Les trois autres (03/11 et deux le 25/11, dont un ordonné le 24) portent « Remboursement » :
+ils restent chez Augustin.
+
+Sans ce motif, 150 000 DH auraient éteint la mauvaise dette. Un contrôle le vérifie
+désormais : aucune ligne marquée `dispatchFor: 'bob'` ne peut se retrouver dans les
+virements Maroc d'Augustin.
+
+**Le virement CIH du 29/11 (50 000 DH) sort des totaux.** Il est exécuté — l'historique CIH
+porte la coche — mais son motif n'apparaît nulle part et le suivi Attijariwafa ne couvre pas
+ce canal. Il est affiché en « virement en cours, non affecté » jusqu'à confirmation d'Amine.
+C'est une correction de ma saisie de l'après-midi, qui l'avait imputé à Augustin.
+
+Positions : Augustin +50 862 → **+862 DH**, Bob −206 856 → **−56 856 DH**, Benoit inchangé,
+net −230 847 → **−130 847 DH**. Virements Maroc 2026 : 600 000 → 550 000 DH (17 lignes) ;
+dispatch Bob : 45 000 → 195 000 DH (7 lignes).
+
+
 ### Les quatre virements du 29 novembre
 Relevés Attijarinet, CIH et iBanq relus le 30/11.
 

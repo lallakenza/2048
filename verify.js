@@ -94,9 +94,9 @@ console.log('\n=== AUGUSTIN 2026 ===');
 const az26 = DATA.augustin2026;
 check('Report 2025', az26.report2025, -1683);
 const totalMAD26 = sum(az26.virementsMaroc, 'dh');
-check('Total MAD 2026', totalMAD26, 600000); // ...12/10 50k + 12/10 30k + 29/10 50k + 03/11 50k + 25/11 50k + 25/11 50k
+check('Total MAD 2026', totalMAD26, 550000); // ...12/10 50k + 12/10 30k + 29/10 50k + 03/11 50k + 25/11 50k + 25/11 50k
 const totalEUR26 = totalMAD26 / az26.tauxMaroc;
-check('Total EUR Maroc 2026', Math.round(totalEUR26 * 100), Math.round(600000 / 10.26 * 100));
+check('Total EUR Maroc 2026', Math.round(totalEUR26 * 100), Math.round(550000 / 10.26 * 100));
 const totalRTL26 = sum(az26.rtl.filter(r => r.ref !== '—'), 'montant');
 check('Total RTL facturé 2026', totalRTL26, 149600); // INVRTL013..022 — seule INVRTL022 reste due (18 700 €)
 
@@ -131,9 +131,19 @@ check('Position Entreprise (paid)', Math.round(posEntreprise * 100) / 100, 59417
 // Virements EN COURS : montres, jamais comptes. Ils doivent rester hors des totaux
 // definitifs et sans affectation tant que celle-ci n'est pas prouvee.
 const enCours26 = az26.virementsEnCours || [];
-check('Virements en cours 2026 (DH)', sum(enCours26, 'dh'), 150000); // 4 virements Attijari (29/11 x3, 30/11), encore « (*) » au relevé
+check('Virements en cours 2026 (DH)', sum(enCours26, 'dh'), 50000); // CIH 29/11 : exécuté, mais motif inconnu → imputation à confirmer
 check('Virements en cours — non affectes', enCours26.filter(v => v.dispatchFor == null).length, enCours26.length);
-check('Virements en cours exclus du total Maroc', totalMAD26, 600000);
+check('Virements en cours exclus du total Maroc', totalMAD26, 550000);
+
+// Dispatch Bob : des virements vers le MEME beneficiaire bancaire qu'Augustin, separes
+// par leur seul motif. Un dispatch qui retomberait dans virementsMaroc eteindrait la
+// position d'Augustin au lieu de celle de Bob — c'est l'erreur que ce controle interdit.
+const dispatchBob = (DATA.bob2026.virements || []).filter(v => v.dispatchFor === 'bob');
+check('Dispatch Bob 2026 (DH)', sum(dispatchBob, 'dh'), 195000); // 45 000 en juin + 150 000 les 29-30/11
+check('Dispatch Bob : toutes les lignes marquees', dispatchBob.length, (DATA.bob2026.virements || []).length);
+const datesDispatch = new Set(dispatchBob.map(v => v.date + ':' + v.dh));
+const collision = az26.virementsMaroc.filter(v => datesDispatch.has(v.date + ':' + v.dh));
+check('Aucun dispatch Bob compte chez Augustin', collision.length, 0);
 
 // ===== BINANCE P2P (export officiel C2C, rapprochement du 11/10/2026) =====
 console.log('\n=== BINANCE P2P ===');
