@@ -28,6 +28,11 @@
 
 (function () {
   'use strict';
+  // Interface language (render-i18n.js); the game still works without it.
+  function t(cle, vars) {
+    if (window.I18N) return window.I18N.t(cle, vars);
+    return cle;
+  }
 
   // ---- module state ---------------------------------------
   var state = null;            // current game instance state
@@ -154,13 +159,16 @@
   function buildDOM(n) {
     // Build a static n×n grid of empty backing cells, then a
     // separate tile layer that we redraw on each render.
+    // The visual layers are hidden from assistive technology: a parallel,
+    // visually hidden grid (.g-sr) exposes rows, columns and values instead.
     var html = '';
-    html += '<div class="g-grid" data-size="' + n + '">';
+    html += '<div class="g-sr" role="grid" aria-label="' + t('game.board', { n: n }) + '" aria-rowcount="' + n + '" aria-colcount="' + n + '"></div>';
+    html += '<div class="g-grid" data-size="' + n + '" aria-hidden="true">';
     for (var i = 0; i < n * n; i++) {
       html += '<div class="g-cell"></div>';
     }
     html += '</div>';
-    html += '<div class="g-tiles" data-size="' + n + '"></div>';
+    html += '<div class="g-tiles" data-size="' + n + '" aria-hidden="true"></div>';
     return html;
   }
 
@@ -187,6 +195,35 @@
     tilesLayer.innerHTML = html;
     if (scoreNode) scoreNode.textContent = score;
     if (bestNode) bestNode.textContent = best;
+    renderAccessible(g);
+  }
+
+  // Accessible mirror of the board: one row per line, one cell per tile,
+  // each cell named with its position and value ("vide" when empty).
+  function renderAccessible(g) {
+    var sr = mountEl && mountEl.querySelector('.g-sr');
+    if (!sr) return;
+    var n = g.length, html = '';
+    for (var i = 0; i < n; i++) {
+      html += '<div role="row" aria-rowindex="' + (i + 1) + '">';
+      for (var j = 0; j < n; j++) {
+        var v = g[i][j];
+        html += '<span role="gridcell" aria-colindex="' + (j + 1) + '">'
+              + t('game.cell', { r: i + 1, c: j + 1, v: v ? v : t('game.empty') }) + '</span>';
+      }
+      html += '</div>';
+    }
+    sr.innerHTML = html;
+  }
+
+  // Polite announcement after each action; assertive for the end of the game.
+  function dirLabel(dir) { return t('dir.' + dir); }
+  function announce(text, urgent) {
+    var live = mountEl && mountEl.querySelector(urgent ? '.g-live-urgent' : '.g-live');
+    if (!live) return;
+    live.textContent = '';
+    // Re-set on the next frame so identical consecutive messages are re-announced.
+    setTimeout(function () { live.textContent = text; }, 30);
   }
 
   // ---- best score (per-grid-size, localStorage) -----------
@@ -260,7 +297,10 @@
   // ---- game loop ------------------------------------------
   function doMove(dir) {
     var res = move(state.grid, dir);
-    if (!res.moved) return;
+    if (!res.moved) {
+      announce(t('game.noMove', { dir: dirLabel(dir) }));
+      return;
+    }
     state.grid = res.grid;
     state.score += res.gained;
     if (state.score > state.best) {
@@ -269,17 +309,19 @@
     }
     spawnTile(state.grid);
     render();
+    announce(t(res.gained ? 'game.moved' : 'game.noMerge',
+      { dir: dirLabel(dir), gain: res.gained, score: state.score, max: maxTile(state.grid) }));
     // Win: tile reached target. We allow continued play, so
     // we only fire the message once per game.
     if (!state.wonShown && maxTile(state.grid) >= state.target) {
       state.wonShown = true;
-      showMessage('Tu as atteint ' + state.target + ' ! Bravo.', /*win=*/true);
+      showMessage(t('game.win', { target: state.target }), /*win=*/true);
       return;
     }
     // Loss: no possible moves left.
     if (!canMove(state.grid)) {
       state.over = true;
-      showMessage('Game over — score ' + state.score, /*win=*/false);
+      showMessage(t('game.over', { score: state.score }), /*win=*/false);
     }
   }
 
@@ -288,12 +330,23 @@
     var msgText = mountEl.querySelector('.g-message-text');
     if (!msg || !msgText) return;
     msgText.textContent = text;
+    state.message = isWin ? 'win' : 'over';
     msg.className = 'g-message show ' + (isWin ? 'g-win' : 'g-lose');
+    msg.setAttribute('aria-hidden', 'false');
+    announce(text.replace(/[.!]?\s*$/, '.') + ' ' + t(isWin ? 'game.winHint' : 'game.overHint'), true);
+    // Move focus into the dialog so keyboard users land on its actions.
+    var first = msg.querySelector(isWin ? '.g-btn-keep' : '.g-btn-new');
+    if (first) first.focus();
   }
 
   function hideMessage() {
     var msg = mountEl.querySelector('.g-message');
-    if (msg) msg.className = 'g-message';
+    if (msg) { msg.className = 'g-message'; msg.setAttribute('aria-hidden', 'true'); }
+    if (state) state.message = null;
+    var urgent = mountEl.querySelector('.g-live-urgent');
+    if (urgent) urgent.textContent = ''; // a finished game's alert must not linger
+    var board = mountEl.querySelector('.g-board');
+    if (board) board.focus();
   }
 
   function render() {
@@ -308,7 +361,7 @@
     opts = opts || {};
     var size = opts.gridSize || 4;
     var target = opts.target || 2048;
-    var name = opts.playerName || 'Joueur';
+    var name = opts.playerName || t('cover.player');
     var mount = opts.mountEl;
     if (!mount) {
       console.error('[Game2048] start: missing mountEl');
@@ -322,13 +375,18 @@
     // Header (player + mode + score + restart) is owned by the
     // outer cover; we only own the grid + tiles + message overlay.
     mount.innerHTML = ''
-      + '<div class="g-board g-size-' + size + '">'
+      + '<div class="g-board g-size-' + size + '" tabindex="0" role="application"'
+      +   ' aria-roledescription="' + t('game.roledesc') + '" aria-label="' + t('game.label', { name: name.replace(/[<>&"]/g, ''), n: size, target: target }) + '"'
+      +   ' aria-describedby="g-aide">'
+      +   '<p id="g-aide" class="g-sr-only">' + t('game.help') + '</p>'
+      +   '<div class="g-live g-sr-only" role="status" aria-live="polite" aria-atomic="true"></div>'
+      +   '<div class="g-live-urgent g-sr-only" role="alert" aria-live="assertive" aria-atomic="true"></div>'
       +   buildDOM(size)
-      +   '<div class="g-message">'
-      +     '<p class="g-message-text"></p>'
+      +   '<div class="g-message" role="dialog" aria-modal="false" aria-hidden="true" aria-labelledby="g-message-texte">'
+      +     '<p class="g-message-text" id="g-message-texte"></p>'
       +     '<div class="g-message-actions">'
-      +       '<button class="g-btn g-btn-keep" type="button">Continuer</button>'
-      +       '<button class="g-btn g-btn-new" type="button">Nouvelle partie</button>'
+      +       '<button class="g-btn g-btn-keep" type="button">' + t('game.keep') + '</button>'
+      +       '<button class="g-btn g-btn-new" type="button">' + t('game.new') + '</button>'
       +     '</div>'
       +   '</div>'
       + '</div>';
@@ -355,6 +413,9 @@
     spawnTile(state.grid);
     attachInput();
     render();
+    var board = mount.querySelector('.g-board');
+    if (board) board.focus();
+    announce(t('game.started', { n: size, target: target }));
   }
 
   function newGame() {
@@ -366,6 +427,9 @@
     spawnTile(state.grid);
     spawnTile(state.grid);
     render();
+    var urgent = mountEl.querySelector('.g-live-urgent');
+    if (urgent) urgent.textContent = '';
+    announce(t('game.restarted'));
   }
 
   function stop() {
@@ -377,9 +441,31 @@
     bestEl  = null;
   }
 
+  // Language change during a game: labels, help, buttons, board mirror and an open
+  // end-of-game message follow the new language; the game itself is untouched.
+  function localiser() {
+    if (!state || !mountEl) return;
+    var board = mountEl.querySelector('.g-board');
+    if (board) {
+      board.setAttribute('aria-roledescription', t('game.roledesc'));
+      board.setAttribute('aria-label', t('game.label', { name: String(state.name).replace(/[<>&"]/g, ''), n: state.size, target: state.target }));
+    }
+    var aide = mountEl.querySelector('#g-aide');
+    if (aide) aide.textContent = t('game.help');
+    var sr = mountEl.querySelector('.g-sr');
+    if (sr) sr.setAttribute('aria-label', t('game.board', { n: state.size }));
+    var keep = mountEl.querySelector('.g-btn-keep'), nw = mountEl.querySelector('.g-btn-new');
+    if (keep) keep.textContent = t('game.keep');
+    if (nw) nw.textContent = t('game.new');
+    var msgText = mountEl.querySelector('.g-message-text');
+    if (msgText && state.message) msgText.textContent = state.message === 'win' ? t('game.win', { target: state.target }) : t('game.over', { score: state.score });
+    renderAccessible(state.grid);
+  }
+
   window.Game2048 = {
     start: start,
     stop: stop,
-    newGame: newGame
+    newGame: newGame,
+    localiser: localiser
   };
 })();

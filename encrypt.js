@@ -17,17 +17,14 @@
 //     Si proOrigin: true → montant = PRO, Perso = montant × 0.95
 //     (actuellement aucun item n'a proOrigin)
 //
-// Benoit (Badre) 2026:
+// Benoit (Benoit) 2026:
 //   - commissionRate = 0.10 (10% Amine), tvaRate = 0.21
 //   - Tracking en DH. Taux appliqué = 10.6 (fixe 2026)
 //   - Position = report2025 + netPaid26 - totalPaye26
 //   - Fonction partagée: computeBenoitSolde() dans render-helpers.js
 //
-// Divers 2026 (3 transactions perso):
-//   1. Oumaima → Augustin: +800€ (remboursement reçu)
-//   2. Augustin → Amine (via Zakaria): -1200€ (avance)
-//   3. Amine → Augustin (via Nezha → Hanane): +6000€ (virement perso)
-//   Net = 5 600€ perso
+// Divers 2026: personal transactions (cash, transfers through relatives). Amounts and
+// intermediaries live only in the private source, never in this file.
 // ============================================================
 
 const crypto = require('crypto');
@@ -43,7 +40,7 @@ const SALT = 'facturation-augustin-2025'; // fixed salt for reproducibility
 // can't decode the others' identities.
 //   map     = exact-match lookup for nick(beneficiaire)
 //   replace = ordered free-text patterns for nickText() (LONGEST match first)
-// Family first-names (Amine/Nezha/Hanane) pass through unchanged (no entry needed).
+// Family first-names (Amine and close family) pass through unchanged (no entry needed).
 // ============================================================
 // ── DONNÉES : HORS DÉPÔT ─────────────────────────────────────────────────────
 // Elles étaient inline ici, dans un dépôt PUBLIC. Elles vivent désormais dans un
@@ -110,7 +107,7 @@ async function main() {
   const benoitB64 = encryptData(BENOIT_DATA, 'COUPA');
   console.log(`BENOIT (COUPA): ${JSON.stringify(BENOIT_DATA).length} bytes → ${benoitB64.length} base64 chars`);
 
-  // 3) Bob-only → TESLA (Hamza logs in, sees only his own tab)
+  // 3) Bob-only → TESLA (Bob logs in, sees only his own tab)
   const bobB64 = encryptData(BOB_DATA, 'TESLA');
   console.log(`BOB (TESLA): ${JSON.stringify(BOB_DATA).length} bytes → ${bobB64.length} base64 chars`);
 
@@ -173,7 +170,12 @@ const ENCRYPTED_BRIDGE = "${pontB64}";
   fs.writeFileSync('data/networth-bridge.json', JSON.stringify(minimal, null, 2) + '\n');
   console.log(`→ Written to data/networth-bridge.json (net ${minimal.netPositionMad} MAD, nettingApplied ${minimal.nettingApplied})`);
 
-  console.log('\nDone. Remember to remove data.js from the repo (data is now encrypted).');
+  // ── 7) Identifiants de contenu des fichiers servis (cache navigateur) ────────
+  const vf = require('./scripts/versionner-fichiers.js');
+  fs.writeFileSync('versions-fichiers.js', vf.contenu(vf.manifeste(__dirname)));
+  console.log('→ Written to versions-fichiers.js');
+
+  console.log('\nDone.');
 }
 
 main();

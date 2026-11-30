@@ -9,12 +9,14 @@
 #   • verify.js   = decrypt method + hardcoded real amounts
 #   • *.md        = real names + amounts in prose (CHANGELOG, ARCHITECTURE…)
 #   • scripts/    = poll-p2p.js (GitHub Actions cron, Node — never the browser)
-#   • render.js   = legacy monolith, NOT loaded by index.html (dead)
 #
 # These files stay in the repo (version-controlled) but are NOT published.
 #
 # ⚠️ NEVER add a `.nojekyll` file: it disables Jekyll, which would copy every
 #    file raw again and re-expose encrypt.js. Keep Jekyll ON for this exclude.
+#
+# La liste autorisée fait foi dans lib/confidentialite.js (PUBLICATION_AUTORISEE) ;
+# tests/confidentialite-publique.test.js échoue si un autre fichier devient public.
 #
 # Runtime files that MUST keep serving (do not add here):
 #   index.html · game-2048.js · data-enc.js · data-priv.enc.js ·
@@ -23,9 +25,22 @@
 #   render-fxp2p.js · render-gains.js · render-main.js · assets/
 # ============================================================
 exclude:
+  # Outils, tests et modules Node : jamais nécessaires au navigateur.
+  - tests/
+  - docs/
+  - scripts-verifier-artefact.js
+  - lib/confidentialite.js
+  - lib/empreinte.js
+  - lib/invariants.js
+  - lib/retention-p2p.js
+  - lib/pont-chiffre.js
+  - lib/garde-fous.js
+  - lib/validate-invoices.js
+  - lib/charger-donnees.js
+  - lib/data-freshness.js
+  - package.json
   - encrypt.js
   - verify.js
-  - render.js
   - scripts/
   - "*.md"
   - Architecture.md

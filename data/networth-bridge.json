@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
-  "producerVersion": "v7.41",
-  "generatedAt": "2026-11-30T14:48:34.673Z",
+  "producerVersion": "v7.45",
+  "generatedAt": "2026-11-30T19:55:59.437Z",
   "dataAsOf": "2026-11-30",
   "currency": "MAD",
   "signConvention": "positif = le tiers doit à Amine ; négatif = Amine doit au tiers",

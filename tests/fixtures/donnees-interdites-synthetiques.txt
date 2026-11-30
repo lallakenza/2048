@@ -1,0 +1,7 @@
+Fixture SYNTHÉTIQUE — aucune de ces valeurs n'existe. Elle prouve que les règles
+détectent une donnée interdite sans qu'aucune donnée réelle ne soit versionnée.
+Virement reçu de Zéphyrin Quelconque le 01/01/2030.
+Bénéficiaire : ZEPHYRIN QUELCONQUE (majuscules, même personne).
+IBAN de test : BE68 5390 0754 7034
+RIB fictif : 011 780 0000123456789012 34
+Carte de test : 4111 1111 1111 1111

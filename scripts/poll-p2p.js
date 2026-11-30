@@ -403,9 +403,15 @@ async function main() {
     }
   }
 
-  // Append + cap FIFO
-  histStore.entries.push(entry);
-  if (histStore.entries.length > HISTORY_CAP) {
+  // Ajout dédupliqué à l'heure : une réexécution du poller remplace le point de
+  // l'heure au lieu d'en ajouter un second.
+  const { ajouterPoint, compacter } = require('../lib/retention-p2p.js');
+  histStore.entries = ajouterPoint(histStore.entries, entry);
+  if (process.env.P2P_RETENTION === 'active') {
+    // Rétention : 90 jours détaillés + un agrégat par jour au-delà (lib/retention-p2p.js).
+    // Activée par la variable de dépôt P2P_RETENTION, après archivage vérifié.
+    histStore.entries = compacter(histStore.entries, { maintenant: Date.now(), joursDetail: 90 });
+  } else if (histStore.entries.length > HISTORY_CAP) {
     histStore.entries.splice(0, histStore.entries.length - HISTORY_CAP);
   }
 

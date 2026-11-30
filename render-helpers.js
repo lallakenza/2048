@@ -31,30 +31,64 @@
 // ---- MODE ----
 window.PRIV = false;
 
+// ---- LANGUE DE RENDU des vues détaillées et des outils ----
+// Deux niveaux. La langue PAR DÉFAUT vaut pour tout ce qui se rend, y compris les mises à
+// jour asynchrones des outils (Radar rafraîchi toutes les 60 s, minuteries, saisies) :
+// le site la pose sur la langue de l'interface (definirLangueDefaut). avecLangue() la
+// remplace le temps d'un rendu explicite (empreinte anglaise, tests). Sans site autour
+// (Node, empreinte, vérifications), la langue par défaut reste le français : la sortie
+// française est la référence, octet pour octet.
+let _langueDefaut = 'fr';
+let _langueRendu = null;
+function langueRendu() { return _langueRendu || _langueDefaut; }
+function definirLangueDefaut(langue) { _langueDefaut = langue === 'en' ? 'en' : 'fr'; }
+function avecLangue(langue, rendu) {
+  const precedente = _langueRendu;
+  _langueRendu = langue === 'en' ? 'en' : 'fr';
+  try { return rendu(); } finally { _langueRendu = precedente; }
+}
+/** Texte bilingue en place : le français reste la référence, octet pour octet. */
+const tr = (fr, en) => (langueRendu() === 'en' ? en : fr);
+const locNombres = () => (langueRendu() === 'en' ? 'en-GB' : 'fr-FR');
+/** Nombre à `dec` décimales avec le séparateur de la langue de rendu (10,600 / 10.600). */
+const fmtDec = (x, dec) => { const s = Number(x).toFixed(dec); return langueRendu() === 'en' ? s : s.replace('.', ','); };
+/** toLocaleString dans la langue de rendu. */
+const fmtLoc = (x, opts) => Number(x).toLocaleString(locNombres(), opts);
+
 // ---- HELPERS ----
 const fmtSigned = (n, suffix = '€') => {
   if (n == null) return '—';
   if (n === 0) return '0';
   const abs = Math.abs(n);
-  const formatted = abs.toLocaleString('fr-FR');
+  const formatted = abs.toLocaleString(locNombres());
   const sign = n < 0 ? '−' : '+';
   return sign + formatted + (suffix ? ' ' + suffix : '');
 };
 
 const fmtPlain = (n) => {
   if (n === 0 || n === null || n === undefined) return '—';
-  return Math.abs(n).toLocaleString('fr-FR');
+  return Math.abs(n).toLocaleString(locNombres());
 };
+
+// Texte externe (API Binance, messages d'erreur réseau…) → HTML inerte.
+// Toute chaîne qui ne vient pas de nos données doit passer par ici avant
+// d'être interpolée dans un gabarit innerHTML : un pseudonyme de marchand
+// contenant « <img onerror=…> » doit s'afficher tel quel, pas s'exécuter.
+function echapperHTML(v) {
+  return String(v == null ? '' : v)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
 
 const fmtRate = (r) => {
   if (!r) return '—';
-  return r.toFixed(3).replace('.', ',');
+  return fmtDec(r, 3);
 };
 
 const fmtDelta = (d) => {
   if (d === null || d === undefined) return '—';
   const sign = d < 0 ? '−' : '+';
-  return sign + Math.abs(d).toFixed(3).replace('.', ',');
+  return sign + fmtDec(Math.abs(d), 3);
 };
 
 const colorForSolde = (n) => n > 0 ? 'var(--green)' : n < 0 ? 'var(--red)' : 'var(--green)';
@@ -168,9 +202,30 @@ function computeAugustinPosition() {
   const posNetPro = posEntreprise - virementsEUR - diversPro;
   const posNetPerso = posNetPro * PERSO_FACTOR;
   const posNetMAD = posNetPro * az.tauxMaroc;
+
+  // ---- Variantes FACTURÉ et COURU — même ordre d'opérations que la base payée ----
+  // La page les calculait seule : une règle corrigée d'un côté seulement a déjà
+  // produit 20 520 MAD d'écart entre l'affichage et le pont. Elles vivent ici.
+  const tvaAZCS = (b26 && b26.tvaRate) ? b26.tvaRate : 0.21;
+  const totalFacture = sum(az.rtl, 'montant');                                  // toutes lignes RTL (couru)
+  const totalInvoiced = sum(az.rtl.filter(r => r.ref !== '—'), 'montant');      // factures émises
+  const totalPending = sum(az.rtl.filter(r => r.statut !== 'ok'), 'montant');
+  const azcsRecuInvoiced = sum(azcsAll.filter(c => c.statut === 'ok' || c.statut === 'w'), 'htEUR');
+  const azcsRecuAll = sum(azcsAll, 'htEUR');
+  const azcsPaidTTC = Math.round(azcsRecuPaid * (1 + tvaAZCS));
+  const azcsInvoicedTTC = Math.round(azcsRecuInvoiced * (1 + tvaAZCS));
+  const azcsAllTTC = Math.round(azcsRecuAll * (1 + tvaAZCS));
+  const posEntreprisePaidTTC = rtlPaidHT - azcsPaidTTC - bridgevaleEUR + az.report2025;
+  const posEntrepriseInvoiced = totalInvoiced - azcsRecuInvoiced - bridgevaleEURFacture + az.report2025;
+  const posInvoicedPro = posEntrepriseInvoiced - virementsEUR - diversPro;
+  const posEntrepriseAccrued = totalFacture - azcsRecuAll - bridgevaleEURFacture + az.report2025;
+  const posAccruedPro = posEntrepriseAccrued - virementsEUR - diversPro;
   return { rtlPaidHT, azcsRecuPaid, totalMAD, virementsEUR, bridgevaleEUR, bridgevaleEURFacture, diversPro, diversPerso,
            posEntreprise, posNetPro, posNetPerso, posNetMAD, PERSO_FACTOR,
-           tauxMaroc: az.tauxMaroc, report2025: az.report2025 };
+           tauxMaroc: az.tauxMaroc, report2025: az.report2025,
+           tvaAZCS, totalFacture, totalInvoiced, totalPending, azcsRecuInvoiced, azcsRecuAll,
+           azcsPaidTTC, azcsInvoicedTTC, azcsAllTTC, bridgevaleEnAttente: bridgevaleEURFacture - bridgevaleEUR,
+           posEntreprisePaidTTC, posEntrepriseInvoiced, posInvoicedPro, posEntrepriseAccrued, posAccruedPro };
 }
 
 // ---- NICKNAME MAPPING (real → alias) ----
@@ -207,10 +262,12 @@ const nickText = (text) => {
   const MOIS_FR = {'janvier':0,'février':1,'mars':2,'avril':3,'mai':4,'juin':5,
     'juillet':6,'août':7,'septembre':8,'octobre':9,'novembre':10,'décembre':11};
 
-  function parseNum(s) {
+  function parseNum(s, anglais) {
     if (!s || s === '—') return 0;
-    // Strip spaces, currency, signs → keep digits, minus, comma, dot
-    let c = s.replace(/\s/g,'').replace('−','-').replace(',','.');
+    // Strip spaces, currency, signs → keep digits, minus, comma, dot.
+    // English tables group with commas (74,853) and use a decimal point.
+    let c = s.replace(/\s/g,'').replace('−','-');
+    c = anglais ? c.replace(/,/g, '') : c.replace(',', '.');
     c = c.replace(/[^0-9.\-]/g,'');
     return parseFloat(c) || 0;
   }
@@ -260,7 +317,9 @@ const nickText = (text) => {
     const dataRows = allRows.filter(r => !r.classList.contains('tr') && !r.querySelector('td[colspan]'));
     const otherRows = allRows.filter(r => r.classList.contains('tr') || r.querySelector('td[colspan]'));
 
-    const parser = type === 'date' ? parseDate : parseNum;
+    const porteur = table.closest('[lang]');
+    const anglais = (porteur ? porteur.getAttribute('lang') : document.documentElement.lang) === 'en';
+    const parser = type === 'date' ? parseDate : (t => parseNum(t, anglais));
     dataRows.sort((a, b) => {
       const va = parser((a.children[colIdx] || {}).textContent || '');
       const vb = parser((b.children[colIdx] || {}).textContent || '');
@@ -308,7 +367,7 @@ function switchRecoView(view) {
 // ---- YEAR TOGGLE HELPER (Tout / 2025 / 2026) ----
 function yearToggle3(section, activeYear) {
   return `<div class="year-toggle">
-    <div class="year-btn ${!activeYear?'active':''}" data-year="0" onclick="switch${section}Year(0)">Tout</div>
+    <div class="year-btn ${!activeYear?'active':''}" data-year="0" onclick="switch${section}Year(0)">${tr('Tout', 'All')}</div>
     <div class="year-btn ${activeYear===2025?'active':''}" data-year="2025" onclick="switch${section}Year(2025)">2025</div>
     <div class="year-btn ${activeYear===2026?'active':''}" data-year="2026" onclick="switch${section}Year(2026)">2026</div>
   </div>`;
@@ -328,8 +387,8 @@ function yearToggle3(section, activeYear) {
 function directionPosition(montant, contrepartie) {
   const m = Math.round(Number(montant) || 0);
   const qui = contrepartie || 'Augustin';
-  if (m === 0) return 'Position à l’équilibre';
-  return m > 0 ? ('Amine doit à ' + qui) : (qui + ' doit à Amine');
+  if (m === 0) return tr('Position à l’équilibre', 'Balanced position');
+  return m > 0 ? tr('Amine doit à ' + qui, 'Amine owes ' + qui) : tr(qui + ' doit à Amine', qui + ' owes Amine');
 }
 
 /**
@@ -354,19 +413,19 @@ function etatReglement(f) {
     if (r && r.scheduledDate) {
       const annonce = formaterDateISO(r.scheduledDate);
       return { status: 'pending', date: null, verifiee: false, badge: 'w', annonce,
-               libelle: `En attente — paiement annoncé le ${annonce}`,
-               court: `Annoncé ${annonce}` };
+               libelle: tr(`En attente — paiement annoncé le ${annonce}`, `Pending — payment announced for ${annonce}`),
+               court: tr(`Annoncé ${annonce}`, `Announced ${annonce}`) };
     }
     return { status: 'pending', date: null, verifiee: false, badge: 'w',
-             libelle: 'En attente' + (f && f.dateDue ? ` (échéance ${f.dateDue})` : ''),
-             court: 'En attente' };
+             libelle: tr('En attente', 'Pending') + (f && f.dateDue ? tr(` (échéance ${f.dateDue})`, ` (due ${f.dateDue})`) : ''),
+             court: tr('En attente', 'Pending') };
   }
   const verifiee = r.paymentEvidenceStatus === 'verified';
   const dateFr = r.paymentDate ? formaterDateISO(r.paymentDate) : null;
   return {
     status: 'paid', date: dateFr, verifiee,
     badge: verifiee ? 'ok' : 'w',
-    libelle: verifiee ? `Paid — ${dateFr}` : 'Paid — preuve/date non vérifiée',
+    libelle: verifiee ? `Paid — ${dateFr}` : tr('Paid — preuve/date non vérifiée', 'Paid — proof/date not verified'),
     court: verifiee ? `Paid ${dateFr}` : 'Paid ⚠',
   };
 }
@@ -392,8 +451,10 @@ function formaterDateISO(v) {
  */
 function bandeauConvention(pointDeVue, contrepartie) {
   const txt = pointDeVue === 'amine'
-    ? `Point de vue <strong>Amine</strong> · positif = ${contrepartie} doit à Amine · négatif = Amine doit à ${contrepartie}`
-    : `Point de vue <strong>${contrepartie}</strong> · positif = Amine doit à ${contrepartie} · négatif = ${contrepartie} a un excédent`;
+    ? tr(`Point de vue <strong>Amine</strong> · positif = ${contrepartie} doit à Amine · négatif = Amine doit à ${contrepartie}`,
+         `Amine’s point of view · positive = ${contrepartie} owes Amine · negative = Amine owes ${contrepartie}`)
+    : tr(`Point de vue <strong>${contrepartie}</strong> · positif = Amine doit à ${contrepartie} · négatif = ${contrepartie} a un excédent`,
+         `${contrepartie}’s point of view · positive = Amine owes ${contrepartie} · negative = ${contrepartie} has a surplus`);
   return `<div style="font-size:.62rem;color:var(--muted);margin-top:6px;line-height:1.4">${txt}</div>`;
 }
 
@@ -428,10 +489,62 @@ function repartirArrondi(valeurs) {
   return out;
 }
 
+// ---- TAUX DE MARCHÉ PRIVÉS → FACTURES ----
+// L'overlay privé (BINGA) porte un taux de marché par facture. Il était appliqué PAR
+// RANG : insérer ou réordonner une facture décalait tous les taux sans erreur. Le
+// rattachement se fait désormais par clé — `ref` si l'entrée en porte une, sinon le
+// libellé de période (`mois`, ou `date` pour 2025) des données historiques. Le rang
+// n'est plus qu'un dernier recours, signalé. Rien n'est jamais complété : un taux
+// absent reste absent et apparaît dans les anomalies.
+function cleTauxPrive(x) {
+  if (!x) return null;
+  if (x.ref) return 'ref:' + String(x.ref).trim().toUpperCase();
+  if (x.mois) return 'mois:' + String(x.mois).toLowerCase().replace(/\bbacklog\b/g, '').replace(/\s+/g, ' ').trim();
+  if (x.date) return 'date:' + String(x.date).trim();
+  return null;
+}
+function rattacherTauxPrives(councils, overlay, contexte) {
+  const anomalies = [];
+  const lignes = councils || [];
+  const entrees = (overlay || []).filter(Boolean);
+  const ctx = contexte || 'overlay';
+  const parCle = new Map();
+  lignes.forEach((c, i) => {
+    for (const k of [c && c.ref ? cleTauxPrive({ ref: c.ref }) : null, cleTauxPrive({ mois: c && c.mois }), cleTauxPrive({ date: c && c.date })]) {
+      if (!k || k.endsWith(':')) continue;
+      if (parCle.has(k) && parCle.get(k) !== i) anomalies.push(`${ctx} : clé ${k} portée par deux factures`);
+      else parCle.set(k, i);
+    }
+  });
+  const vues = new Set();
+  const affectees = new Set();
+  entrees.forEach((t, j) => {
+    const k = cleTauxPrive(t);
+    let i = k != null ? parCle.get(k) : undefined;
+    if (k == null) {
+      i = j < lignes.length ? j : undefined;
+      anomalies.push(`${ctx} : entrée n°${j + 1} sans ref ni période — rattachée par rang`);
+    } else if (vues.has(k)) {
+      anomalies.push(`${ctx} : entrée en double pour ${k}`);
+      return;
+    }
+    vues.add(k);
+    if (i === undefined) { anomalies.push(`${ctx} : aucune facture pour ${k} (décalage ou facture retirée)`); return; }
+    if (affectees.has(i)) { anomalies.push(`${ctx} : facture n°${i + 1} reçoit deux taux`); return; }
+    affectees.add(i);
+    lignes[i].tauxMarche = t.tauxMarche;
+  });
+  lignes.forEach((c, i) => {
+    if (!affectees.has(i)) anomalies.push(`${ctx} : taux de marché absent pour ${c.ref || c.mois || c.date || 'facture n°' + (i + 1)}`);
+  });
+  return { anomalies, rattaches: affectees.size };
+}
+
 // Exporté aussi pour Node : le générateur du pont (lib/bridge.js) appelle EXACTEMENT
 // ces fonctions, pour que le payload publié et l'affichage ne puissent pas diverger.
 // Elles lisent le global `DATA` ; en Node il suffit de le poser avant l'appel.
 if (typeof module !== 'undefined' && module.exports) module.exports = {
   directionPosition, computeBenoitSolde, computeBobSolde, computeAugustinPosition, repartirArrondi, bandeauConvention, etatReglement, formaterDateISO,
+  echapperHTML, rattacherTauxPrives, cleTauxPrive, avecLangue, langueRendu, definirLangueDefaut,
 };
-if (typeof window !== 'undefined') { window.directionPosition = directionPosition; window.repartirArrondi = repartirArrondi; window.bandeauConvention = bandeauConvention; window.etatReglement = etatReglement; window.formaterDateISO = formaterDateISO; }
+if (typeof window !== 'undefined') { window.directionPosition = directionPosition; window.repartirArrondi = repartirArrondi; window.bandeauConvention = bandeauConvention; window.etatReglement = etatReglement; window.formaterDateISO = formaterDateISO; window.echapperHTML = echapperHTML; window.rattacherTauxPrives = rattacherTauxPrives; }

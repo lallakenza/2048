@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -238,6 +238,9 @@ body.game-mode {
 .game-actions .restart-btn:hover { background: var(--g-btn-hover); }
 .game-actions .restart-btn:active { transform: scale(.97); }
 
+/* Visually hidden, still read by assistive technology (game board mirror, live regions). */
+.g-sr, .g-sr-only { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
+.g-board:focus-visible { outline: 3px solid #8f7a66; outline-offset: 4px; }
 /* Game module hosts its own .g-board / .g-grid / .g-tiles / .g-message */
 .game-host {
   position: relative;
@@ -610,17 +613,17 @@ body.theme-hakimi .hakimi-face { display: block; }
 /* RECONCILIATION MODE             */
 /* =============================== */
 :root {
-  --bg: #f1f5f9; --surface: #ffffff; --surface2: #e2e8f0;
-  --border: #cbd5e1; --text: #1e293b; --muted: #64748b;
-  --accent: #2563eb; --green: #16a34a; --yellow: #ca8a04; --red: #dc2626;
-  --green-bg: rgba(22,163,74,.10); --yellow-bg: rgba(202,138,4,.10); --red-bg: rgba(220,38,38,.10);
-  --blue-bg: rgba(37,99,235,.10);
-  --header-grad: linear-gradient(135deg,#2563eb,#1e40af);
+  --bg: #f4f6f1; --surface: #ffffff; --surface2: #eef3ec;
+  --border: #d9e4db; --text: #142822; --muted: #51655d;
+  --accent: #1f5c45; --green: #17703f; --yellow: #8a6100; --red: #b3262d;
+  --green-bg: rgba(23,112,63,.10); --yellow-bg: rgba(138,97,0,.10); --red-bg: rgba(179,38,45,.10);
+  --blue-bg: rgba(31,92,69,.10);
+  --header-grad: linear-gradient(135deg,#142e24,#0f241e);
 }
 body.dark {
-  --bg: #0f172a; --surface: #1e293b; --surface2: #334155;
-  --border: #475569; --text: #e2e8f0; --muted: #94a3b8;
-  --accent: #3b82f6; --green: #22c55e; --yellow: #eab308; --red: #ef4444;
+  --bg: #0e1814; --surface: #14211c; --surface2: #1f3029;
+  --border: #33473e; --text: #e4eee8; --muted: #a3b6ad;
+  --accent: #3d9a70; --green: #4ade80; --yellow: #eab308; --red: #f87171;
   --green-bg: rgba(34,197,94,.12); --yellow-bg: rgba(234,179,8,.12); --red-bg: rgba(239,68,68,.12);
   --blue-bg: rgba(59,130,246,.12);
   --header-grad: linear-gradient(135deg,#1e3a5f,#0f172a);
@@ -765,6 +768,198 @@ th[data-sort].sort-desc::after{content:'▼';opacity:.7}
 
 @media(max-width:768px){.content{padding:14px}.tabs{padding:0 10px}.tab{padding:10px 12px;font-size:.72rem}table{font-size:.72rem}thead th,tbody td{padding:6px 7px}.cards{grid-template-columns:repeat(2,1fr)}.hero-card .hero-value{font-size:1.6rem}.summary-row{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:480px){.summary-row{grid-template-columns:1fr}.cards{grid-template-columns:1fr}.radar-chart-wrap .chart-tooltip{font-size:.65rem;padding:5px 8px}}
+
+/* =============================== */
+/* REDESIGN — shell, cockpits, ledger (v7.45). Reference: Maquette_2048 v2. */
+/* =============================== */
+:root {
+  --ck-ink:#142822; --ck-quiet:#51655d; --ck-green:#174936; --ck-paper:#f4f6f1; --ck-line:#d9e4db;
+  --ck-card:#ffffff; --ck-soft:#eaf1e7; --ck-month:#f0f5ef; --ck-hover:#f7faf6; --ck-focus:#287053;
+  --ck-hero-a:#142e24; --ck-hero-b:#0f241e; --ck-hero-glow:#2c5949; --ck-hero-ink:#f1f9ef; --ck-bright:#c9f697; --ck-muted-bright:#c6ddd2;
+  --ck-val:#56666a; --ck-origin:#3b4b4c; --ck-native:#101513;
+  --ck-tag-co-bg:#e9eff9; --ck-tag-co:#344d72; --ck-tag-pe-bg:#eee8f4; --ck-tag-pe:#5c426e;
+  --ck-ok-bg:#e6f3e3; --ck-ok:#245333; --ck-wait-bg:#fff1d6; --ck-wait:#654905; --ck-neutral-bg:#edf1f0; --ck-neutral:#40534e;
+  --ck-glass:rgba(255,255,255,.9);
+}
+body.dark {
+  --ck-ink:#e4eee8; --ck-quiet:#a3b6ad; --ck-green:#8fd3ae; --ck-paper:#0e1814; --ck-line:#2a3b34;
+  --ck-card:#14211c; --ck-soft:#1a2b24; --ck-month:#18261f; --ck-hover:#1a2a23; --ck-focus:#8fd3ae;
+  --ck-hero-a:#18392c; --ck-hero-b:#0f241e; --ck-hero-glow:#2f6550;
+  --ck-val:#a5b5ae; --ck-origin:#d3dfd9; --ck-native:#ffffff;
+  --ck-tag-co-bg:#22324a; --ck-tag-co:#c4d6f3; --ck-tag-pe-bg:#33283f; --ck-tag-pe:#e0d0f2;
+  --ck-ok-bg:#1d3b27; --ck-ok:#bfe9c8; --ck-wait-bg:#3d3112; --ck-wait:#f3d58c; --ck-neutral-bg:#24332d; --ck-neutral:#cbd8d2;
+  --ck-glass:rgba(20,33,28,.88);
+}
+body.reco-mode { background:var(--ck-paper); color:var(--ck-ink); font-family:system-ui,-apple-system,BlinkMacSystemFont,'Inter',sans-serif; -webkit-font-smoothing:antialiased; }
+body.reco-mode :is(a,button,select,input,summary,[tabindex]):focus-visible { outline:3px solid var(--ck-focus); outline-offset:3px; }
+.g-sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.ck-skip { position:absolute; left:-9999px; top:8px; z-index:40; background:var(--ck-card); color:var(--ck-ink); padding:10px 14px; border-radius:10px; font-weight:650; }
+.ck-skip:focus { left:12px; }
+.ck-shell, .tabs, .content.ck-main, main.content { width:min(1180px, calc(100% - 64px)); margin-inline:auto; }
+
+/* Header: light glass, sticky */
+.header.ck-header { position:sticky; top:0; z-index:30; background:var(--ck-glass); border-bottom:1px solid var(--ck-line); padding:0; -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); }
+.ck-header-row { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:66px; }
+.ck-brand { display:flex; align-items:center; gap:10px; margin:0; font-weight:740; font-size:14px; white-space:nowrap; color:var(--ck-ink); }
+.ck-logo { background:#17382b; color:#e2ffc6; padding:4px 8px; border-radius:9px; font-size:14px; font-weight:730; letter-spacing:-.04em; }
+.ck-header-meta { display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
+.header.ck-header .version-badge { background:var(--ck-soft); border:1px solid var(--ck-line); color:var(--ck-quiet); text-transform:none; letter-spacing:0; font-size:11px; }
+.header.ck-header .ck-brand { color:var(--ck-ink); font-size:14px; margin:0; }
+.header.ck-header .version-badge .dot { box-shadow:none; }
+.lang-pick select, .ck-controls select { min-height:44px; border:1px solid var(--ck-line); border-radius:11px; background:var(--ck-card); color:var(--ck-ink); padding:0 10px; font:inherit; font-size:14px; }
+@media (prefers-reduced-transparency: reduce) { .header.ck-header { background:var(--ck-card); -webkit-backdrop-filter:none; backdrop-filter:none; } }
+
+/* Tabs */
+.tabs { display:flex; flex-wrap:nowrap; overflow-x:auto; gap:2px; background:transparent; border-bottom:1px solid var(--ck-line); padding:0; scrollbar-width:none; }
+.tabs[hidden] { display:none; }
+.tab { appearance:none; border:0; border-bottom:2px solid transparent; background:none; font:inherit; font-size:14px; font-weight:620; color:var(--ck-quiet); padding:12px 12px; min-height:46px; margin-bottom:-1px; white-space:nowrap; cursor:pointer; }
+.tab:hover { color:var(--ck-ink); background:none; }
+.tab.active { color:var(--ck-ink); border-bottom-color:var(--ck-green); }
+.tab:focus-visible { outline-offset:-3px; border-radius:8px; }
+main.content { padding:32px 0 48px; max-width:none; }
+.panel:focus { outline:none; }
+
+/* Cockpit */
+.ck-title { font-size:clamp(32px,5.2vw,58px); line-height:1.02; letter-spacing:-.06em; font-weight:670; margin:0 0 22px; color:var(--ck-ink); }
+.ck-hero { display:grid; grid-template-columns:1.05fr 1fr; background:radial-gradient(ellipse at 90% 8%, var(--ck-hero-glow), transparent 70%), linear-gradient(135deg, var(--ck-hero-a), var(--ck-hero-b)); color:var(--ck-hero-ink); border-radius:28px; box-shadow:0 15px 44px rgba(19,47,34,.10); }
+.ck-balance, .ck-breakdown, .ck-radar-side { padding:34px 36px; align-self:center; min-width:0; }
+.ck-hero p, .ck-hero dl, .ck-hero dd { margin:0; }
+.ck-eyebrow { color:var(--ck-muted-bright); font-size:14px; font-weight:560; }
+.ck-amount { font-size:clamp(44px,7vw,82px); line-height:1.05; letter-spacing:-.07em; font-weight:590; font-variant-numeric:tabular-nums; margin:8px 0 14px !important; white-space:nowrap; }
+.ck-amount-s { font-size:clamp(38px,5.4vw,60px); }
+.ck-unit { font-size:.28em; letter-spacing:-.01em; color:var(--ck-muted-bright); padding-left:.45em; }
+.ck-sub { font-size:14px; color:var(--ck-bright); font-weight:600; }
+.ck-asof { margin-top:14px !important; color:var(--ck-muted-bright); font-size:13px; }
+.ck-line { display:flex; justify-content:space-between; align-items:baseline; gap:12px; padding:10px 0; border-bottom:1px solid rgba(209,238,213,.19); }
+.ck-line:last-child { border-bottom:0; }
+.ck-line dt { font-size:14px; font-weight:580; min-width:0; }
+.ck-line dt span { display:block; font-size:12px; font-weight:450; color:var(--ck-muted-bright); }
+.ck-line dd { font-variant-numeric:tabular-nums; font-size:15px; font-weight:680; white-space:nowrap; }
+.ck-line-total { border-top:1px solid rgba(209,238,213,.45); }
+.ck-note { margin-top:10px !important; font-size:12px; color:var(--ck-muted-bright); line-height:1.45; }
+.ck-variant { margin-top:12px; border-top:1px solid rgba(209,238,213,.25); padding-top:6px; }
+.ck-variant summary { color:var(--ck-bright); font-weight:640; font-size:13px; padding:8px 0; cursor:pointer; }
+.ck-variant p { font-size:13px; color:var(--ck-muted-bright); line-height:1.5; border-left:2px solid rgba(201,246,151,.5); padding-left:12px; }
+.ck-hero :focus-visible { outline-color:var(--ck-bright); }
+.ck-after { margin-top:16px; display:grid; grid-template-columns:1.3fr 1fr; gap:16px; grid-template-areas:"activity next"; }
+.ck-card { min-width:0; border:1px solid var(--ck-line); border-radius:22px; background:var(--ck-card); padding:22px 24px; color:var(--ck-ink); }
+.ck-card h2 { font-size:clamp(20px,2.2vw,26px); letter-spacing:-.04em; line-height:1.15; margin:0; }
+.ck-card h3 { font-size:18px; line-height:1.25; letter-spacing:-.02em; margin:4px 0 0; }
+.ck-card p { color:var(--ck-quiet); margin:8px 0 0; }
+.ck-card .ck-meta { color:var(--ck-green); font-size:13px; font-weight:650; padding-top:6px; }
+.ck-card .ck-line { border-color:var(--ck-line); }
+.ck-card .ck-line dt span { color:var(--ck-quiet); }
+.ck-card dl { margin:6px 0 0; }
+.ck-activity { grid-area:activity; } .ck-next { grid-area:next; background:var(--ck-soft); }
+.ck-more summary { padding:8px 0; color:var(--ck-green); font-weight:680; cursor:pointer; width:max-content; max-width:100%; }
+.ck-more p { border-left:2px solid #a2c2ae; padding-left:12px; }
+.ck-ok dd { color:var(--ck-ok); } .ck-warn dd { color:var(--ck-wait); }
+.ck-card .ck-ok dd { color:var(--ck-ok); } .ck-card .ck-warn dd { color:var(--ck-wait); }
+.ck-hero-radar { grid-template-columns:1fr 1fr; }
+.ck-empty { color:var(--ck-quiet); padding:10px 0 18px; }
+
+/* Ledger */
+.ck-ledger { margin-top:22px; border:1px solid var(--ck-line); border-radius:24px; background:var(--ck-card); padding:24px 26px 10px; --tx-grid:84px minmax(150px,1.2fr) 84px minmax(280px,1.9fr) 14px; }
+.ck-ledger h2 { font-size:clamp(20px,2.2vw,26px); letter-spacing:-.04em; margin:0; }
+.ck-scope { margin:4px 0 0; color:var(--ck-quiet); font-size:13px; }
+.ck-ledger-head { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+.ck-controls { display:flex; align-items:flex-end; gap:9px; flex-wrap:wrap; margin-bottom:14px; }
+.ck-controls label { display:grid; gap:3px; font-weight:620; font-size:12px; color:var(--ck-quiet); }
+.ck-controls select { font-size:13px; min-height:42px; max-width:100%; }
+.ck-count { margin:0 0 14px; color:var(--ck-quiet); font-size:13px; }
+.ck-month-group { padding-bottom:12px; }
+.ck-month { display:flex; justify-content:space-between; gap:8px; align-items:center; flex-wrap:wrap; padding:10px 12px; background:var(--ck-month); border-radius:10px; }
+.ck-month h3 { font-size:16px; font-weight:710; letter-spacing:-.02em; margin:0; }
+.ck-month p { font-size:12px; color:var(--ck-quiet); margin:0; }
+.ck-month strong { font-variant-numeric:tabular-nums; white-space:nowrap; color:var(--ck-ink); }
+.ck-columns, .ck-tx summary { display:grid; grid-template-columns:var(--tx-grid); align-items:center; gap:10px; padding-inline:6px; }
+.ck-columns { padding-block:8px 3px; color:var(--ck-quiet); font-size:11px; font-weight:680; }
+.ck-tx { border-bottom:1px solid var(--ck-line); }
+.ck-tx:last-child { border-bottom:0; }
+.ck-tx summary { padding-block:12px; min-height:56px; list-style:none; cursor:pointer; color:var(--ck-ink); }
+.ck-tx summary::-webkit-details-marker { display:none; }
+.ck-tx summary:hover, .ck-tx[open] summary { background:var(--ck-hover); }
+.ck-tx-date, .ck-tx-ref { color:var(--ck-quiet); font-weight:520; font-size:12px; }
+.ck-tx-title, .ck-tx-ref { display:block; }
+.ck-tx-title { font-weight:710; font-size:14px; }
+.ck-tx-names { min-width:0; overflow-wrap:anywhere; }
+.ck-status { width:max-content; max-width:100%; border-radius:40px; padding:4px 8px; background:var(--ck-neutral-bg); color:var(--ck-neutral); font-size:11px; font-weight:700; white-space:nowrap; }
+.ck-confirmed { background:var(--ck-ok-bg); color:var(--ck-ok); }
+.ck-pending { background:var(--ck-wait-bg); color:var(--ck-wait); }
+.ck-values { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; text-align:right; font-variant-numeric:tabular-nums; }
+.ck-val { display:block; white-space:nowrap; color:var(--ck-val); font-size:13px; font-weight:560; }
+.ck-val.ck-origin { font-weight:700; color:var(--ck-origin); }
+.ck-val.ck-native { color:var(--ck-native); font-weight:760; }
+.ck-col-title { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.ck-exec { display:block; font-size:10px; line-height:1.35; font-weight:650; color:var(--ck-quiet); }
+.ck-tag { display:inline-block; border-radius:6px; padding:1px 5px; font-size:10px; line-height:1.5; margin-left:6px; vertical-align:1px; font-weight:690; }
+.ck-tag-company { background:var(--ck-tag-co-bg); color:var(--ck-tag-co); }
+.ck-tag-personal { background:var(--ck-tag-pe-bg); color:var(--ck-tag-pe); }
+.ck-arrow { width:7px; height:7px; justify-self:center; transform:rotate(45deg); border-right:1px solid var(--ck-quiet); border-bottom:1px solid var(--ck-quiet); transition:transform .16s; }
+.ck-tx[open] .ck-arrow { transform:rotate(225deg); }
+.ck-tx-detail { background:var(--ck-hover); padding:2px 14px 14px; font-size:13px; }
+.ck-tx-detail dl { display:grid; grid-template-columns:minmax(0,auto) 1fr; gap:6px 14px; margin:0; }
+.ck-tx-detail dt { color:var(--ck-quiet); }
+.ck-tx-detail dd { margin:0; min-width:0; overflow-wrap:anywhere; }
+.ck-tx-detail ul { margin:0; padding-left:18px; color:var(--ck-quiet); }
+.ck-tx-detail li { margin:3px 0; }
+
+/* Detailed (previous) views */
+.ck-legacy { margin-top:22px; border:1px solid var(--ck-line); border-radius:20px; background:var(--ck-card); }
+.ck-legacy > summary { padding:16px 22px; font-weight:680; font-size:15px; cursor:pointer; color:var(--ck-ink); min-height:44px; }
+.ck-legacy-body { padding:4px 22px 22px; overflow-x:auto; }
+.ck-legacy-open { padding:0; overflow-x:auto; }
+.ck-lang-chip { display:inline-block; margin-left:6px; font-size:10px; font-weight:700; letter-spacing:.06em; padding:1px 6px; border-radius:6px; background:var(--ck-soft); color:var(--ck-quiet); vertical-align:2px; }
+.ck-dref { width:min(1180px, calc(100% - 64px)); margin:0 auto; padding:18px 0 28px; border-top:1px solid var(--ck-line); display:flex; align-items:center; gap:10px; }
+.ck-dref label { font-size:12px; color:var(--ck-quiet); }
+.ck-dref input { background:var(--ck-card); border:1px solid var(--ck-line); border-radius:8px; padding:8px 12px; color:var(--ck-ink); font-size:13px; width:150px; min-height:40px; }
+
+/* Cover: language next to the themes */
+.cover-tools { display:flex; justify-content:flex-end; align-items:center; gap:10px; flex-wrap:wrap; margin:-2px 0 14px; }
+.cover-tools .lang-pick select { min-height:40px; border:1px solid var(--g-input-bd); background:var(--g-input-bg); color:var(--g-text); border-radius:8px; font-weight:600; font-size:13px; }
+.theme-opt[aria-pressed="true"] { font-weight:700; }
+
+@media (max-width:860px) {
+  .ck-columns { display:none; }
+  .ck-tx summary { grid-template-columns:minmax(0,1fr) auto 12px; gap:4px 9px; grid-template-areas:"title status arrow" "date date arrow" "values values values"; }
+  .ck-tx .ck-tx-date { grid-area:date; } .ck-tx .ck-tx-names { grid-area:title; } .ck-tx .ck-status { grid-area:status; justify-self:end; }
+  .ck-tx .ck-values { grid-area:values; text-align:left; gap:6px; padding:6px 2px 1px; }
+  .ck-tx .ck-arrow { grid-area:arrow; }
+  .ck-col-title { position:static; display:block; width:auto; height:auto; clip-path:none; color:var(--ck-quiet); font-size:10px; line-height:1.4; white-space:normal; }
+  .ck-val { white-space:normal; overflow-wrap:anywhere; }
+}
+@media (max-width:740px) {
+  .ck-shell, .tabs, main.content, .ck-dref { width:calc(100% - 32px); }
+  .ck-balance, .ck-breakdown, .ck-radar-side { padding:26px 24px; }
+  .ck-after { gap:12px; } .ck-card { padding:18px 18px; }
+  .ck-ledger { padding:18px 14px 8px; }
+}
+@media (max-width:600px) {
+  .ck-header-row { min-height:56px; }
+  .header.ck-header .version-badge { display:none !important; }
+  main.content { padding-top:22px; }
+  .ck-title { margin-bottom:14px; }
+  .ck-hero, .ck-hero-radar { grid-template-columns:1fr; border-radius:22px; }
+  .ck-balance, .ck-radar-side { padding:22px 20px 10px; }
+  .ck-breakdown { padding:6px 20px 16px; }
+  .ck-line { padding:7px 0; }
+  .ck-amount { font-size:clamp(40px,12vw,60px); }
+  .ck-after { grid-template-columns:1fr; grid-template-areas:"next" "activity"; }
+  .ck-card { border-radius:18px; }
+  .ck-controls { width:100%; }
+  .ck-controls label { flex:1 1 calc(50% - 9px); min-width:0; }
+  .ck-controls select { width:100%; }
+  .ck-legacy > summary { padding:14px 16px; } .ck-legacy-body { padding:4px 12px 16px; }
+  .ck-tx-detail { padding:4px 8px 12px; }
+  .ck-tx-detail dl { grid-template-columns:1fr; gap:2px; }
+  .ck-tx-detail dt { margin-top:8px; font-size:12px; }
+}
+/* The legacy 0.3-0.5 s colour fade on every element (BINGA switch) made the tab indicator
+   lag behind the selection: the redesigned parts switch at once. */
+body.reco-mode :is(.tab, .ck-header, .ck-header *, .ck-view, .ck-view *:not(.ck-arrow)) { transition:none; }
+@media (prefers-reduced-motion: reduce) {
+  body.reco-mode *, body.reco-mode *::before, body.reco-mode *::after { transition:none !important; animation:none !important; }
+}
 </style>
 </head>
 <body class="game-mode">
@@ -791,62 +986,64 @@ th[data-sort].sort-desc::after{content:'▼';opacity:.7}
   <header class="cover-title">
     <h1>2048</h1>
     <div class="cover-scores">
-      <div class="score-box"><div class="l">Score</div><div class="v g-score-val" id="gameScore">0</div></div>
-      <div class="score-box"><div class="l">Best</div><div class="v g-best-val" id="gameBest">0</div></div>
+      <div class="score-box"><div class="l" data-i18n="score">Score</div><div class="v g-score-val" id="gameScore">0</div></div>
+      <div class="score-box"><div class="l" data-i18n="best">Best</div><div class="v g-best-val" id="gameBest">0</div></div>
     </div>
   </header>
 
   <!-- Theme switcher — classique (original 2048) ou Stitch (bleu/rose) -->
-  <div style="display:flex;justify-content:flex-end;margin:-2px 0 14px">
-    <div class="theme-switch" role="tablist" aria-label="Choix du thème">
-      <button type="button" class="theme-opt" data-theme="classic" role="tab">🟫 Classique</button>
-      <button type="button" class="theme-opt" data-theme="stitch" role="tab">👾 Stitch</button>
-      <button type="button" class="theme-opt" data-theme="hakimi" role="tab">🇲🇦 Hakimi</button>
+  <div class="cover-tools">
+    <label class="lang-pick"><span class="g-sr-only" data-i18n="lang.label">Language</span><select data-langue aria-label="Language" data-i18n-attr="aria-label:lang.label"><option value="en" lang="en">English</option><option value="fr" lang="fr">Français</option></select></label>
+    <div class="theme-switch" role="group" aria-label="Theme" data-i18n-attr="aria-label:cover.themes">
+      <button type="button" class="theme-opt" data-theme="classic" aria-pressed="false"><span aria-hidden="true">🟫</span> <span data-i18n="theme.classic">Classic</span></button>
+      <button type="button" class="theme-opt" data-theme="stitch" aria-pressed="false"><span aria-hidden="true">👾</span> <span data-i18n="theme.stitch">Stitch</span></button>
+      <button type="button" class="theme-opt" data-theme="hakimi" aria-pressed="false"><span aria-hidden="true">🇲🇦</span> <span data-i18n="theme.hakimi">Hakimi</span></button>
     </div>
   </div>
 
   <!-- Sub line — adapts depending on intro vs game state -->
   <div class="cover-sub">
-    <p id="coverTagline">Réunis les tuiles, atteins la tuile cible.</p>
+    <p id="coverTagline" data-i18n="cover.tagline">Join the tiles, reach the target tile.</p>
     <div class="meta" id="coverMeta" style="display:none">
-      Joueur : <strong id="metaName">—</strong> · Mode : <strong id="metaMode">—</strong>
+      <span data-i18n="cover.playerLabel">Player:</span> <strong id="metaName">—</strong> · <span data-i18n="cover.modeLabel">Mode:</span> <strong id="metaMode">—</strong>
     </div>
   </div>
 
   <!-- INTRO PANEL — pseudo + difficulty + play -->
   <section class="intro-panel" id="introPanel">
     <div class="intro-row">
-      <div class="diff-row" role="radiogroup" aria-label="Difficulté">
+      <div class="diff-row" role="radiogroup" aria-label="Difficulty" data-i18n-attr="aria-label:cover.difficulty">
         <button type="button" class="diff-btn active" data-size="4" data-target="2048" role="radio" aria-checked="true">
           <div class="grid-lbl">4×4</div>
-          <div class="target-lbl">Objectif 2048</div>
+          <div class="target-lbl" data-i18n="cover.target" data-i18n-vars='{"n":"2048"}'>Target 2048</div>
         </button>
         <button type="button" class="diff-btn" data-size="5" data-target="4096" role="radio" aria-checked="false">
           <div class="grid-lbl">5×5</div>
-          <div class="target-lbl">Objectif 4096</div>
+          <div class="target-lbl" data-i18n="cover.target" data-i18n-vars='{"n":"4096"}'>Target 4096</div>
         </button>
         <button type="button" class="diff-btn" data-size="6" data-target="8192" role="radio" aria-checked="false">
           <div class="grid-lbl">6×6</div>
-          <div class="target-lbl">Objectif 8192</div>
+          <div class="target-lbl" data-i18n="cover.target" data-i18n-vars='{"n":"8192"}'>Target 8192</div>
         </button>
       </div>
 
-      <input class="name-input" id="playerName" type="text" placeholder="Ton pseudo" autocomplete="off" spellcheck="false" maxlength="32" />
+      <label for="playerName" class="g-sr-only" data-i18n="cover.nickname">Your nickname</label>
+      <input class="name-input" id="playerName" type="text" placeholder="Your nickname" data-i18n-attr="placeholder:cover.nickname" autocomplete="off" spellcheck="false" maxlength="32" />
 
-      <button type="button" class="primary-btn" id="playBtn">Jouer</button>
+      <button type="button" class="primary-btn" id="playBtn" data-i18n="cover.play">Play</button>
 
-      <div class="cover-error" id="coverError">Pseudo refusé.</div>
+      <div class="cover-error" id="coverError" role="status" aria-live="polite"></div>
     </div>
   </section>
 
   <!-- GAME PANEL — visible only after wrong-name unlock -->
   <section class="game-panel" id="gamePanel">
     <div class="game-actions">
-      <button type="button" class="restart-btn" id="restartBtn">Nouvelle partie</button>
+      <button type="button" class="restart-btn" id="restartBtn" data-i18n="cover.restart">New game</button>
     </div>
     <div class="game-host" id="gameHost"><!-- game-2048.js mounts here --></div>
-    <p class="game-tip">
-      <strong>Comment jouer :</strong> flèches du clavier (ou swipe sur mobile) pour déplacer les tuiles. Deux tuiles identiques fusionnent.
+    <p class="game-tip" data-i18n-html="cover.howTo">
+      <strong>How to play:</strong> use the arrow keys (or swipe on mobile) to move the tiles. Two identical tiles merge.
     </p>
   </section>
 
@@ -855,22 +1052,29 @@ th[data-sort].sort-desc::after{content:'▼';opacity:.7}
 <!-- Decrypt loading overlay -->
 <div class="decrypt-overlay" id="decryptOverlay">
   <div class="decrypt-spinner"></div>
-  <div class="decrypt-text">Chargement des données...</div>
+  <div class="decrypt-text" data-i18n="decrypt.loading" role="status">Loading data…</div>
 </div>
 
 <!-- ============================================ -->
 <!-- RECONCILIATION SITE (hidden until unlocked)  -->
 <!-- ============================================ -->
 <div class="site-wrap" id="siteWrap">
-<div class="header">
-  <h1>Réconciliation Facturation 2025–2026 <span class="version-badge" id="versionBadge" title="Version du site"><span class="dot"></span><span id="versionTag">—</span><span class="date" id="versionDate"></span></span><span class="version-badge" id="dataBadge" title="Dernière opération financière saisie — distincte de la version du site" style="margin-left:6px;display:none"><span class="dot" id="dataDot"></span><span id="dataFresh">—</span></span></h1>
-  <p>Suivi des paiements et positions multi-devises · EUR · MAD · USDT (taux du jour)</p>
-</div>
+<a class="ck-skip" href="#content" data-i18n="site.skip">Skip to content</a>
+<header class="header ck-header">
+  <div class="ck-shell ck-header-row">
+    <p class="ck-brand"><span class="ck-logo">2048</span><span data-i18n="brand">Billing</span></p>
+    <div class="ck-header-meta">
+      <span class="version-badge" id="versionBadge" title="Site version" data-i18n-attr="title:site.versionTitle"><span class="dot"></span><span id="versionTag">—</span><span class="date" id="versionDate"></span></span>
+      <span class="version-badge" id="dataBadge" style="display:none"><span class="dot" id="dataDot"></span><span id="dataFresh">—</span></span>
+      <label class="lang-pick"><span class="g-sr-only" data-i18n="lang.label">Language</span><select data-langue aria-label="Language" data-i18n-attr="aria-label:lang.label"><option value="en" lang="en">English</option><option value="fr" lang="fr">Français</option></select></label>
+    </div>
+  </div>
+</header>
 <div class="tabs" id="tabBar"></div>
-<div class="content" id="content"></div>
-<div style="padding:20px 32px;border-top:1px solid var(--border);display:flex;align-items:center;gap:10px">
-  <span style="font-size:.72rem;color:var(--muted)">Réf. dossier</span>
-  <input id="dref" type="text" placeholder="—" autocomplete="off" style="background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:6px 12px;color:var(--text);font-size:.78rem;width:140px;outline:none">
+<main class="content" id="content" tabindex="-1"></main>
+<div class="ck-dref">
+  <label for="dref" data-i18n="site.dossierRef">Case ref.</label>
+  <input id="dref" type="text" placeholder="—" autocomplete="off">
 </div>
 <div class="binga-overlay" id="bingaOvl">
   <div class="binga-bg"></div>
@@ -886,7 +1090,7 @@ th[data-sort].sort-desc::after{content:'▼';opacity:.7}
      once the user unlocks the reconciliation view. Bump on every
      substantive deploy (see project README / commit history). -->
 <script>
-  window.APP_VERSION = 'v7.41';
+  window.APP_VERSION = 'v7.45';
   // DATE DE DÉPLOIEMENT du code — à ne pas confondre avec la date des DONNÉES, qui est
   // dérivée des opérations et affichée séparément (« données · … »). Les deux avaient
   // divergé : le badge associait v7.35 au 27 août alors que la version venait d'être
@@ -894,19 +1098,28 @@ th[data-sort].sort-desc::after{content:'▼';opacity:.7}
   window.APP_VERSION_DATE = '2026-11-30';
 </script>
 
-<!-- Scripts: dynamic loader with auto cache-busting (no manual ?v= needed) -->
+<!-- Scripts : identifiant de CONTENU par fichier (versions-fichiers.js, régénéré par
+     encrypt.js, le poller P2P et vérifié en CI). Un fichier inchangé reste en cache ;
+     un fichier modifié — même par une simple saisie de données ou par le cron — change
+     d'identifiant. Seul le petit manifeste est relu à chaque visite. -->
+<script>document.write('<script src="versions-fichiers.js?t=' + Date.now() + '"><\/script>');</script>
 <script>
 (function() {
-  var t = Date.now();
+  var v = window.VERSIONS_FICHIERS || {};
+  var secours = String(Date.now()); // manifeste absent : comportement d'avant, jamais de cache périmé
+  window.versionDeFichier = function(f) { return v[f] || secours; };
+  // L'historique P2P (le plus lourd des fichiers) n'est PAS chargé ici : seule la vue
+  // Radar s'en sert, elle le demande à l'ouverture (window.assurerHistoriqueP2P).
   var scripts = [
-    'game-2048.js',
-    'data-enc.js', 'data-priv.enc.js', 'data-history.enc.js', 'render-helpers.js',
+    'render-i18n.js', 'game-2048.js',
+    'data-enc.js', 'data-priv.enc.js', 'render-helpers.js',
     'lib/bridge.js',
     'render-amine.js', 'render-augustin.js', 'render-benoit.js', 'render-bob.js',
-    'render-radar.js', 'render-fxp2p.js', 'render-gains.js', 'render-main.js'
+    'render-radar.js', 'render-fxp2p.js', 'render-gains.js',
+    'render-journal.js', 'render-cockpit.js', 'render-main.js'
   ];
   scripts.forEach(function(src) {
-    document.write('<script src="' + src + '?t=' + t + '"><\/script>');
+    document.write('<script src="' + src + '?v=' + window.versionDeFichier(src) + '"><\/script>');
   });
 })();
 </script>
@@ -971,7 +1184,7 @@ window.DATA = {};
     var btns = document.querySelectorAll('.theme-opt');
     btns.forEach(function(btn) {
       btn.classList.toggle('active', btn.getAttribute('data-theme') === theme);
-      btn.setAttribute('aria-selected', btn.classList.contains('active') ? 'true' : 'false');
+      btn.setAttribute('aria-pressed', btn.classList.contains('active') ? 'true' : 'false');
     });
   }
   // Read saved preference (defaults to classic)
@@ -1050,7 +1263,7 @@ window.DATA = {};
     introPanel.classList.remove('hide');
     metaWrap.style.display = 'none';
     tagline.style.display = '';
-    tagline.textContent = "Réunis les tuiles, atteins la tuile cible.";
+    tagline.textContent = I18N.t('cover.tagline');
     document.getElementById('gameScore').textContent = '0';
     nameInput.value = '';
     nameInput.disabled = false;
@@ -1063,7 +1276,7 @@ window.DATA = {};
     gamePanel.classList.add('show');
     metaWrap.style.display = '';
     tagline.style.display = 'none';
-    metaName.textContent = playerName || 'Joueur';
+    metaName.textContent = playerName || I18N.t('cover.player');
     metaMode.textContent = selectedSize + '×' + selectedSize + ' · ' + selectedTarget;
     if (window.Game2048) {
       window.Game2048.start({
@@ -1075,7 +1288,7 @@ window.DATA = {};
         bestEl:  document.getElementById('gameBest')
       });
     } else {
-      gameHost.innerHTML = '<p style="text-align:center;padding:24px;">Le module de jeu n\'a pas pu se charger.</p>';
+      gameHost.innerHTML = '<p style="text-align:center;padding:24px;">' + I18N.t('cover.gameLoadError') + '</p>';
     }
   }
 
@@ -1089,7 +1302,7 @@ window.DATA = {};
   async function tryAccess(rawName) {
     const trimmed = (rawName || '').trim();
     if (!trimmed) {
-      flashError('Saisis un pseudo.');
+      flashError(I18N.t('cover.errorEmpty'));
       return;
     }
     const upper = trimmed.toUpperCase();
@@ -1140,21 +1353,7 @@ window.DATA = {};
         const priv = await decryptBlob(ENCRYPTED_PRIV, 'BINGA');
         injectPrivData(priv);
         window.PRIV = true;
-        // Historique P2P (poller GitHub Actions, chiffré avec BINGA pwd).
-        // Optionnel : si la décryption échoue (premier déploiement, fichier
-        // absent, mauvais format), on ignore silencieusement et le Radar
-        // affiche juste l'absence d'historique.
-        try {
-          if (typeof ENCRYPTED_HISTORY !== 'undefined') {
-            const hist = await decryptBlob(ENCRYPTED_HISTORY, 'BINGA');
-            if (hist && Array.isArray(hist.entries)) {
-              window.DATA.fxP2P = window.DATA.fxP2P || {};
-              window.DATA.fxP2P.history = hist.entries;
-            }
-          }
-        } catch (e) {
-          console.warn('[init] History decrypt skipped:', e.message);
-        }
+        // Historique P2P : chargé à l'ouverture du Radar (assurerHistoriqueP2P).
       }
 
       // Fade cover, swap body class, mount reconciliation site.
@@ -1179,36 +1378,10 @@ window.DATA = {};
         // Mode radar-only: filtre TAB_CONFIG via window.RADAR_ONLY,
         // lu par buildTabs/refreshTabVisibility dans render-main.js.
         if (radarOnly) window.RADAR_ONLY = true;
-        // Populate version badge now that the site is visible
-        try {
-          const tagEl = document.getElementById('versionTag');
-          const dateEl = document.getElementById('versionDate');
-          if (tagEl) tagEl.textContent = window.APP_VERSION || 'dev';
-          if (dateEl && window.APP_VERSION_DATE) dateEl.textContent = ' · déployé le ' + window.APP_VERSION_DATE;
-
-          // Fraîcheur des DONNÉES, distincte de la version du site. Le cron P2P et
-          // data-history déclenchent des déploiements sans qu'aucune opération financière
-          // n'ait bougé : un seul badge laissait croire que tout était à jour.
-          const meta = (window.DATA && window.DATA._meta) || null;
-          const bEl = document.getElementById('dataBadge');
-          const fEl = document.getElementById('dataFresh');
-          const dEl = document.getElementById('dataDot');
-          if (bEl && fEl && meta && meta.derniereOperation) {
-            const j = Math.floor((Date.now() - new Date(meta.derniereOperation + 'T00:00:00')) / 86400000);
-            fEl.textContent = 'données · ' + meta.derniereOperation + (j > 0 ? ' (' + j + ' j)' : '');
-            // Au-delà de deux semaines sans opération saisie, le point passe à l'orange :
-            // ce n'est pas une panne, c'est une saisie en retard, et ça doit se voir.
-            if (dEl) {
-              dEl.style.background = j > 30 ? '#f87171' : (j > 14 ? '#fbbf24' : '#4ade80');
-              dEl.style.boxShadow = 'none';
-            }
-            bEl.title = 'Dernière opération financière saisie : ' + meta.derniereOperation
-              + ' (' + (meta.champSource || '?') + '). La version du site, elle, change à chaque déploiement.';
-            bEl.style.display = '';
-          }
-        } catch(e){}
+        remplirBadges();
         buildTabs();
         renderAll();
+        ckInstaller();
 
         // Shortcut: if the user typed BINANCE, jump straight to the
         // Radar USDT tab instead of the default first visible tab.
@@ -1232,7 +1405,7 @@ window.DATA = {};
       overlay.classList.remove('show');
       nameInput.disabled = false;
       playBtn.disabled = false;
-      flashError('Échec de connexion. Réessaie.');
+      flashError(I18N.t('cover.errorConnect'));
     }
   }
 
@@ -1248,27 +1421,76 @@ window.DATA = {};
 })();
 
 // ============================================
+// LANGUAGE — English by default, French remembered (render-i18n.js)
+// ============================================
+// Header badges: site version and freshness of the DATA (two different dates).
+function remplirBadges() {
+  try {
+    const tagEl = document.getElementById('versionTag');
+    const dateEl = document.getElementById('versionDate');
+    if (tagEl) tagEl.textContent = window.APP_VERSION || 'dev';
+    if (dateEl && window.APP_VERSION_DATE) dateEl.textContent = ' · ' + I18N.t('site.deployed', { date: window.APP_VERSION_DATE });
+    // Fraîcheur des DONNÉES, distincte de la version du site. Le cron P2P et
+    // data-history déclenchent des déploiements sans qu'aucune opération financière
+    // n'ait bougé : un seul badge laissait croire que tout était à jour.
+    const meta = (window.DATA && window.DATA._meta) || null;
+    const bEl = document.getElementById('dataBadge');
+    const fEl = document.getElementById('dataFresh');
+    const dEl = document.getElementById('dataDot');
+    if (bEl && fEl && meta && meta.derniereOperation) {
+      const j = Math.floor((Date.now() - new Date(meta.derniereOperation + 'T00:00:00')) / 86400000);
+      fEl.textContent = I18N.t('site.data', { date: meta.derniereOperation }) + (j > 0 ? ' ' + I18N.t('site.dataDays', { n: j }) : '');
+      // Au-delà de deux semaines sans opération saisie, le point passe à l'orange :
+      // ce n'est pas une panne, c'est une saisie en retard, et ça doit se voir.
+      if (dEl) {
+        dEl.style.background = j > 30 ? '#f87171' : (j > 14 ? '#fbbf24' : '#4ade80');
+        dEl.style.boxShadow = 'none';
+      }
+      bEl.title = I18N.t('site.dataTitle', { date: meta.derniereOperation, field: meta.champSource || '?' });
+      bEl.style.display = '';
+    }
+  } catch (e) { /* badges are informative only */ }
+}
+I18N.appliquer();
+// Detailed views and tools render in the interface language, async updates included.
+definirLangueDefaut(I18N.langue);
+document.addEventListener('change', function (e) {
+  const el = e.target;
+  if (el && el.matches && el.matches('select[data-langue]')) I18N.definir(el.value);
+});
+I18N.surChangement(function (langue) {
+  definirLangueDefaut(langue);
+  if (window.Game2048 && window.Game2048.localiser) window.Game2048.localiser();
+  const tagline = document.getElementById('coverTagline');
+  if (tagline) tagline.textContent = I18N.t('cover.tagline');
+  if (document.getElementById('siteWrap').classList.contains('visible')) {
+    remplirBadges();
+    relocaliserOnglets();
+  }
+});
+
+// ============================================
 // YEAR TOGGLES
 // ============================================
 window.azYear = 2026;
 window.baYear = 2026;
 function switchAzYear(y){
   window.azYear = y;
-  document.getElementById('augustin').innerHTML = y === 0 ? renderAugustinAll() : (y === 2025) ? renderAugustin2025() : renderAugustin2026();
+  document.getElementById('legacy-augustin').innerHTML = renderAncien('augustin');
 }
 function switchBaYear(y){
   window.baYear = y;
-  document.getElementById('benoit').innerHTML = y === 0 ? renderBenoitAll() : (y === 2025) ? renderBenoit2025() : renderBenoit2026();
+  document.getElementById('legacy-benoit').innerHTML = renderAncien('benoit');
 }
 window.fxYear = 0;
 window.gainsYear = 0;
 function switchFxYear(y){
   window.fxYear = y;
-  document.getElementById('fxp2p').innerHTML = renderFXP2P();
+  document.getElementById('legacy-fxp2p').innerHTML = renderFXP2P();
 }
 function switchGainsYear(y){
   window.gainsYear = y;
-  document.getElementById('gains').innerHTML = renderMesGains();
+  document.getElementById('legacy-gains').innerHTML = renderMesGains();
 }
 
 // ============================================
@@ -1283,18 +1505,7 @@ document.getElementById('dref').addEventListener('input', async function(){
     try {
       const priv = await decryptBlob(ENCRYPTED_PRIV, 'BINGA');
       injectPrivData(priv);
-      // Charge aussi l'historique P2P (cf. branche BINGA initiale)
-      try {
-        if (typeof ENCRYPTED_HISTORY !== 'undefined') {
-          const hist = await decryptBlob(ENCRYPTED_HISTORY, 'BINGA');
-          if (hist && Array.isArray(hist.entries)) {
-            window.DATA.fxP2P = window.DATA.fxP2P || {};
-            window.DATA.fxP2P.history = hist.entries;
-          }
-        }
-      } catch (e) {
-        console.warn('[dref] History decrypt skipped:', e.message);
-      }
+      // Historique P2P : chargé à l'ouverture du Radar (assurerHistoriqueP2P).
 
       window.PRIV = true;
       const ovl = document.getElementById('bingaOvl');
@@ -1314,34 +1525,57 @@ document.getElementById('dref').addEventListener('input', async function(){
   }
 });
 
+// ---- Historique P2P à la demande ----
+// ~0,9 Mo chiffré, utile au seul Radar : chargé à la première ouverture, une fois.
+// Échec (réseau, déchiffrement) : le Radar affiche l'absence d'historique et une
+// nouvelle tentative reste possible.
+window.assurerHistoriqueP2P = (function() {
+  let promesse = null;
+  return function() {
+    if (!window.PRIV) return Promise.resolve(null);
+    if (window.DATA && window.DATA.fxP2P && window.DATA.fxP2P.history) return Promise.resolve({ entries: window.DATA.fxP2P.history });
+    if (promesse) return promesse;
+    promesse = new Promise(function(ok, ko) {
+      if (typeof ENCRYPTED_HISTORY !== 'undefined') return ok();
+      const s = document.createElement('script');
+      s.src = 'data-history.enc.js?v=' + (window.versionDeFichier ? window.versionDeFichier('data-history.enc.js') : Date.now());
+      s.onload = function() { ok(); };
+      s.onerror = function() { ko(new Error('historique P2P indisponible')); };
+      document.head.appendChild(s);
+    }).then(function() { return decryptBlob(ENCRYPTED_HISTORY, 'BINGA'); })
+      .then(function(hist) {
+        if (hist && Array.isArray(hist.entries)) {
+          window.DATA.fxP2P = window.DATA.fxP2P || {};
+          window.DATA.fxP2P.history = hist.entries;
+        }
+        return hist;
+      })
+      .catch(function(e) { console.warn('[historique] chargement ignoré :', e.message); promesse = null; return null; });
+    return promesse;
+  };
+})();
+
 function injectPrivData(priv) {
   // Inject commission rate and taux marché into Benoit 2025
   DATA.benoit2025.commissionRate = priv.benoit2025.commissionRate;
-  priv.benoit2025.councilsTaux.forEach((t, i) => {
-    if (DATA.benoit2025.councils[i]) {
-      DATA.benoit2025.councils[i].tauxMarche = t.tauxMarche;
-    }
-  });
+  const anomaliesTaux = [];
+  anomaliesTaux.push(...rattacherTauxPrives(DATA.benoit2025.councils, priv.benoit2025.councilsTaux, 'benoit2025').anomalies);
 
   // Inject Benoit 2026 private fields
   DATA.benoit2026.tauxApplique = priv.benoit2026.tauxApplique;
   DATA.benoit2026.commissionRate = priv.benoit2026.commissionRate;
-  priv.benoit2026.councilsTauxMarche.forEach((t, i) => {
-    if (DATA.benoit2026.councils[i]) {
-      DATA.benoit2026.councils[i].tauxMarche = t.tauxMarche;
-    }
-  });
+  anomaliesTaux.push(...rattacherTauxPrives(DATA.benoit2026.councils, priv.benoit2026.councilsTauxMarche, 'benoit2026').anomalies);
 
   // Inject Bob 2026 private fields (taux marché FX par facture, masqués à Bob).
   // Guardé : priv.bob2026 absent des anciens blobs, DATA.bob2026 absent en
-  // mode benoit/radar-only. Aligné par index sur councils, comme Benoit.
+  // mode benoit/radar-only. Rattaché par clé (ref ou période), comme Benoit.
   if (priv.bob2026 && DATA.bob2026) {
     if (priv.bob2026.commissionAmineRate != null) DATA.bob2026.commissionAmineRate = priv.bob2026.commissionAmineRate;
     if (priv.bob2026.commissionAugustinRate != null) DATA.bob2026.commissionAugustinRate = priv.bob2026.commissionAugustinRate;
-    (priv.bob2026.councilsTauxMarche || []).forEach((t, i) => {
-      if (DATA.bob2026.councils[i]) DATA.bob2026.councils[i].tauxMarche = t.tauxMarche;
-    });
+    anomaliesTaux.push(...rattacherTauxPrives(DATA.bob2026.councils, priv.bob2026.councilsTauxMarche, 'bob2026').anomalies);
   }
+  if (anomaliesTaux.length) console.warn('[taux privés]', anomaliesTaux);
+  window.ANOMALIES_TAUX_PRIVES = anomaliesTaux;
 
   // Inject full FX P2P data
   DATA.fxP2P = priv.fxP2P;
