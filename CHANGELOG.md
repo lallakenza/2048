@@ -28,7 +28,7 @@ Mise à jour de données seule (pas de changement de version).
 
 ### Correction du 30/11 (soir) — les 150 000 DH de novembre étaient pour Bob
 Le « Suivi des virements » Attijariwafa donne le motif de chaque ordre, que le relevé
-n'affiche pas. Quatre virements de novembre vers le compte d'Azarkan portent
+n'affiche pas. Quatre virements de novembre vers le compte d'Augustin portent
 **« Remboursement hamza »** : 50 000 + 10 000 + 40 000 le 29/11 et 50 000 le 30/11. Ce
 sont des **dispatchs Bob**, pas des reversements à Augustin — même bénéficiaire bancaire,
 destinataire final différent. Ils passent dans `bob2026.virements` avec `dispatchFor: 'bob'`.
@@ -39,14 +39,16 @@ Sans ce motif, 150 000 DH auraient éteint la mauvaise dette. Un contrôle le v�
 désormais : aucune ligne marquée `dispatchFor: 'bob'` ne peut se retrouver dans les
 virements Maroc d'Augustin.
 
-**Le virement CIH du 29/11 (50 000 DH) sort des totaux.** Il est exécuté — l'historique CIH
-porte la coche — mais son motif n'apparaît nulle part et le suivi Attijariwafa ne couvre pas
-ce canal. Il est affiché en « virement en cours, non affecté » jusqu'à confirmation d'Amine.
-C'est une correction de ma saisie de l'après-midi, qui l'avait imputé à Augustin.
+**Le virement CIH du 29/11 (50 000 DH) est lui aussi un dispatch Bob.** Seul virement de
+novembre dont le motif n'apparaît nulle part — l'historique CIH ne le montre pas et le suivi
+Attijariwafa ne couvre pas ce canal. Tenu hors des totaux le temps de poser la question,
+puis imputé à Bob sur confirmation d'Amine le 30/11. Il avait d'abord été saisi chez
+Augustin dans l'après-midi : c'est corrigé.
 
-Positions : Augustin +50 862 → **+862 DH**, Bob −206 856 → **−56 856 DH**, Benoit inchangé,
-net −230 847 → **−130 847 DH**. Virements Maroc 2026 : 600 000 → 550 000 DH (17 lignes) ;
-dispatch Bob : 45 000 → 195 000 DH (7 lignes).
+Positions : Augustin +50 862 → **+862 DH**, Bob −206 856 → **−6 856 DH**, Benoit inchangé,
+net −230 847 → **−80 847 DH**. Virements Maroc 2026 : 600 000 → 550 000 DH (17 lignes) ;
+dispatch Bob : 45 000 → 245 000 DH (8 lignes). Les deux relations hors Benoit sont
+désormais à moins de 7 000 DH de l'équilibre.
 
 
 ### Les quatre virements du 29 novembre

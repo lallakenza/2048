@@ -131,7 +131,7 @@ check('Position Entreprise (paid)', Math.round(posEntreprise * 100) / 100, 59417
 // Virements EN COURS : montres, jamais comptes. Ils doivent rester hors des totaux
 // definitifs et sans affectation tant que celle-ci n'est pas prouvee.
 const enCours26 = az26.virementsEnCours || [];
-check('Virements en cours 2026 (DH)', sum(enCours26, 'dh'), 50000); // CIH 29/11 : exécuté, mais motif inconnu → imputation à confirmer
+check('Virements en cours 2026 (DH)', sum(enCours26, 'dh'), 0); // le CIH du 29/11 est imputé au dispatch Bob (confirmé le 30/11)
 check('Virements en cours — non affectes', enCours26.filter(v => v.dispatchFor == null).length, enCours26.length);
 check('Virements en cours exclus du total Maroc', totalMAD26, 550000);
 
@@ -139,7 +139,7 @@ check('Virements en cours exclus du total Maroc', totalMAD26, 550000);
 // par leur seul motif. Un dispatch qui retomberait dans virementsMaroc eteindrait la
 // position d'Augustin au lieu de celle de Bob — c'est l'erreur que ce controle interdit.
 const dispatchBob = (DATA.bob2026.virements || []).filter(v => v.dispatchFor === 'bob');
-check('Dispatch Bob 2026 (DH)', sum(dispatchBob, 'dh'), 195000); // 45 000 en juin + 150 000 les 29-30/11
+check('Dispatch Bob 2026 (DH)', sum(dispatchBob, 'dh'), 245000); // 45 000 en juin + 150 000 les 29-30/11 (Attijari) + 50 000 le 29/11 (CIH)
 check('Dispatch Bob : toutes les lignes marquees', dispatchBob.length, (DATA.bob2026.virements || []).length);
 const datesDispatch = new Set(dispatchBob.map(v => v.date + ':' + v.dh));
 const collision = az26.virementsMaroc.filter(v => datesDispatch.has(v.date + ':' + v.dh));
