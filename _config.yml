@@ -33,6 +33,7 @@ exclude:
   - lib/empreinte.js
   - lib/invariants.js
   - lib/retention-p2p.js
+  - lib/p2p-historique.js
   - lib/pont-chiffre.js
   - lib/garde-fous.js
   - lib/validate-invoices.js

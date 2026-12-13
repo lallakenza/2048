@@ -3,8 +3,13 @@
 // POLL-P2P.JS — Background poller Binance P2P + USD/MAD + alerte
 // Usage: node scripts/poll-p2p.js [--force-alert]
 // Env:
-//   BINGA_PASSWORD (obligatoire — secret GitHub Actions)
+//   BINGA_PASSWORD (obligatoire en destination fichier/double — secret GitHub Actions)
 //   FORCE_ALERT=1   (test : simule une alerte avec données fictives)
+//   P2P_DESTINATION fichier (défaut, historique chiffré commité) | double (fichier + service
+//                   privé, pendant la transition) | d1 (service privé seul, après la bascule)
+//   P2P_PONT_URL    https://<hôte>/api/p2p/releve (double, d1)
+//   P2P_JETON       jeton machine du canal P2P (secret ; le Worker n'en garde que le SHA-256)
+//   P2P_LIEN_RADAR  lien du Radar cité dans l'alerte en destination d1 (sans aucun code)
 //
 // Fonctionnement:
 // 1. Fetch Binance P2P AED BUY (max ≥ 10k AED, médiane top 10)
@@ -26,6 +31,9 @@
 // Robustesse:
 //   - Si Binance échoue: on log et on SKIP l'entrée (pas de commit vide)
 //   - Si USD/MAD échoue: on garde le buy spread (peg fixe), sellSpread null
+//   - Destination d1 : un envoi refusé rend le job rouge ; en double, il n'est qu'un
+//     avertissement (le fichier reste la référence, l'import D1 comble les trous).
+//   - Le mode FORCE_ALERT n'envoie jamais ses données fictives au service privé.
 //
 // Node natif seulement (crypto built-in, fetch global v18+). Zero dep.
 // ============================================================
@@ -33,6 +41,7 @@
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
+const P2P = require('../lib/p2p-historique.js');
 
 // ---- CONFIG ---------------------------------------------------------
 const SALT = 'facturation-augustin-2025';     // doit matcher encrypt.js
@@ -55,9 +64,10 @@ const CFG = {
           takeTop: 3,  agg: 'avg',    payMethodFilter: 'attijari' },
 };
 
-// Alerte SELL : déclenche une notif si la moyenne top 3 dépasse ce %.
-const ALERT_SELL_THRESHOLD_PCT = 5.0;
-const ALERT_COOLDOWN_HOURS     = 6;     // pas de re-notif avant N heures
+// Alerte SELL : déclenche une notif si la moyenne top 3 dépasse ce %. Règle partagée avec
+// le service privé (lib/p2p-historique.js), qui décide en destination d1.
+const ALERT_SELL_THRESHOLD_PCT = P2P.SEUIL_ALERTE_VENTE_PCT;
+const ALERT_COOLDOWN_HOURS     = P2P.DELAI_ALERTE_H;  // pas de re-notif avant N heures
 
 // ---- ENCRYPTION (même scheme que encrypt.js) -----------------------
 function encryptData(data, password) {
@@ -93,7 +103,7 @@ function decryptData(b64, password) {
 // - userSide=SELL (MAD) : SELL ads = concurrents qui vendent comme moi
 //   (je publie ma propre annonce, je m'aligne sur leur floor)
 // Sort ASC dans les 2 cas (cheapest first).
-async function fetchBinanceP2P(fiat, userSide, cfg) {
+async function fetchBinanceP2P(fiat, userSide, cfg, fetchImpl = fetch) {
   const body = {
     proMerchantAds: false,
     page: 1,
@@ -107,7 +117,7 @@ async function fetchBinanceP2P(fiat, userSide, cfg) {
     merchantCheck: false,
     transAmount: String(cfg.transAmount),
   };
-  const res = await fetch('https://p2p.binance.com/bapi/c2c/v2/friendly/c2c/adv/search', {
+  const res = await fetchImpl('https://p2p.binance.com/bapi/c2c/v2/friendly/c2c/adv/search', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -170,7 +180,7 @@ async function fetchBinanceP2P(fiat, userSide, cfg) {
   };
 }
 
-async function fetchUsdMad() {
+async function fetchUsdMad(fetchImpl = fetch) {
   // Cascade date-pinnée pour contourner le cache CDN @latest (s-maxage=43200
   // = 12h sur les edges jsdelivr) — chaque URL `@YYYY-MM-DD/...` est immuable,
   // donc le cache TTL est inoffensif. today → yesterday → @latest → mirror.
@@ -185,7 +195,7 @@ async function fetchUsdMad() {
   let lastErr;
   for (const url of urls) {
     try {
-      const r = await fetch(url);
+      const r = await fetchImpl(url);
       if (!r.ok) { lastErr = new Error(`HTTP ${r.status}`); continue; }
       const j = await r.json();
       const rate = j?.usd?.mad;
@@ -196,10 +206,10 @@ async function fetchUsdMad() {
 }
 
 // ---- HISTORY IO -----------------------------------------------------
-function readHistory(password) {
-  if (!fs.existsSync(HISTORY_FILE)) return { entries: [], lastAlertTs: null };
+function readHistory(password, fichier = HISTORY_FILE) {
+  if (!fs.existsSync(fichier)) return { entries: [], lastAlertTs: null };
   try {
-    const src = fs.readFileSync(HISTORY_FILE, 'utf8');
+    const src = fs.readFileSync(fichier, 'utf8');
     const m = src.match(/ENCRYPTED_HISTORY\s*=\s*"([^"]+)"/);
     if (!m) return { entries: [], lastAlertTs: null };
     const data = decryptData(m[1], password);
@@ -213,13 +223,13 @@ function readHistory(password) {
   }
 }
 
-function writeHistory({ entries, lastAlertTs }, password) {
+function writeHistory({ entries, lastAlertTs }, password, fichier = HISTORY_FILE) {
   const b64 = encryptData({ entries, lastAlertTs }, password);
   const content =
     `// Auto-generated by scripts/poll-p2p.js (GitHub Actions cron)\n` +
     `// Historique P2P chiffré (AES-256-GCM, BINGA password). DO NOT EDIT.\n` +
     `const ENCRYPTED_HISTORY = "${b64}";\n`;
-  fs.writeFileSync(HISTORY_FILE, content);
+  fs.writeFileSync(fichier, content);
 }
 
 // ---- ALERTE ---------------------------------------------------------
@@ -230,7 +240,7 @@ function offerSpreadPct(offerPrice, usdMad) {
 }
 
 // Génère le markdown body de l'issue + le titre. Renvoie {title, body}.
-function buildAlertContent(sell, fx, sellSpread) {
+function buildAlertContent(sell, fx, sellSpread, { lienRadar = null } = {}) {
   const title = `🚨 Spread USDT→MAD ${sellSpread.toFixed(2)}% > ${ALERT_SELL_THRESHOLD_PCT}%`;
 
   const fmt = (n, dec=4) => Number(n).toFixed(dec).replace('.', ',');
@@ -279,35 +289,71 @@ ${overRows}` : overRows}
 
 ---
 
-🌐 [Voir le Radar live](https://lallakenza.github.io/2048/) (entrer **\`BINANCE\`** comme pseudo).
+${lienRadar ? `🌐 [Voir le Radar](${lienRadar})` : '🌐 [Voir le Radar live](https://lallakenza.github.io/2048/) (entrer **\`BINANCE\`** comme pseudo).'}
 
 🤖 Auto-généré par \`scripts/poll-p2p.js\` via le cron GitHub Actions toutes les 6h. Cooldown anti-spam : ${ALERT_COOLDOWN_HOURS}h entre alertes.
 `;
   return { title, body };
 }
 
-function writeAlertFile(content) {
+function writeAlertFile(content, fichier = ALERT_FILE) {
   // Le workflow lit ce fichier puis le supprime. Format simple :
   // 1ère ligne = titre, reste = body (séparés par \n---\n).
   const out = `${content.title}\n---\n${content.body}`;
-  fs.writeFileSync(ALERT_FILE, out);
-  console.log(`[alert] Wrote ${ALERT_FILE} (${out.length} chars).`);
+  fs.writeFileSync(fichier, out);
+  console.log(`[alert] Wrote ${path.basename(fichier)} (${out.length} chars).`);
+}
+
+// ---- DESTINATION (fichier | double | d1) -----------------------------
+function lireDestination(env) {
+  const destination = env.P2P_DESTINATION || 'fichier';
+  if (!['fichier', 'double', 'd1'].includes(destination)) throw new Error(`P2P_DESTINATION inconnue : ${destination}`);
+  if (destination === 'fichier') return { destination };
+  const url = env.P2P_PONT_URL || '';
+  const jeton = env.P2P_JETON || '';
+  if (!/^https:\/\/[^/\s]+\/api\/p2p\/releve$/.test(url)) throw new Error('P2P_PONT_URL : https://<hôte>/api/p2p/releve attendu');
+  if (!/^[A-Za-z0-9_-]{32,128}$/.test(jeton)) throw new Error('P2P_JETON absent ou mal formé');
+  return { destination, url, jeton, lienRadar: env.P2P_LIEN_RADAR || null };
+}
+
+// Envoie un relevé au service privé. Ni l'URL ni le jeton n'apparaissent dans les erreurs.
+async function envoyerReleve(entry, { url, jeton, fetchImpl = fetch }) {
+  let r;
+  try {
+    r = await fetchImpl(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + jeton },
+      body: JSON.stringify({ entree: entry }),
+    });
+  } catch (e) {
+    throw new Error('service privé injoignable');
+  }
+  if (!r.ok) throw new Error(`service privé : HTTP ${r.status}`);
+  const j = await r.json().catch(() => null);
+  if (!j || j.ok !== true) throw new Error('service privé : réponse inattendue');
+  return { alerte: j.alerte === true };
 }
 
 // ---- MAIN -----------------------------------------------------------
-async function main() {
-  const pwd = process.env.BINGA_PASSWORD;
-  if (!pwd) {
+// Testable: network, environment, files and clock are injected; returns the exit code.
+async function executer({
+  env = process.env, argv = process.argv, fetchImpl = fetch,
+  fichiers = { historique: HISTORY_FILE, alerte: ALERT_FILE },
+} = {}) {
+  let cible;
+  try { cible = lireDestination(env); } catch (e) { console.error('✗ ' + e.message); return { code: 2 }; }
+  const pwd = env.BINGA_PASSWORD;
+  if (!pwd && cible.destination !== 'd1') {
     console.error('✗ BINGA_PASSWORD env variable is required.');
-    process.exit(2);
+    return { code: 2 };
   }
-  const forceAlert = process.env.FORCE_ALERT === '1' || process.argv.includes('--force-alert');
+  const forceAlert = env.FORCE_ALERT === '1' || argv.includes('--force-alert');
 
   // Nettoie un éventuel ALERT.md résiduel d'un précédent run
-  if (fs.existsSync(ALERT_FILE)) fs.unlinkSync(ALERT_FILE);
+  if (fs.existsSync(fichiers.alerte)) fs.unlinkSync(fichiers.alerte);
 
   const ts = new Date().toISOString();
-  console.log(`[poll] ${ts} — Fetching live P2P + FX${forceAlert ? ' (FORCE_ALERT mode)' : ''}…`);
+  console.log(`[poll] ${ts} — Fetching live P2P + FX${forceAlert ? ' (FORCE_ALERT mode)' : ''} → ${cible.destination}…`);
 
   let buy, sell, fx;
 
@@ -342,9 +388,9 @@ async function main() {
     };
   } else {
     const [buyR, sellR, fxR] = await Promise.allSettled([
-      fetchBinanceP2P('AED', 'BUY',  CFG.BUY),
-      fetchBinanceP2P('MAD', 'SELL', CFG.SELL),  // SELL = userSide; query Binance avec BUY interne
-      fetchUsdMad(),
+      fetchBinanceP2P('AED', 'BUY',  CFG.BUY, fetchImpl),
+      fetchBinanceP2P('MAD', 'SELL', CFG.SELL, fetchImpl),  // SELL = userSide; query Binance avec BUY interne
+      fetchUsdMad(fetchImpl),
     ]);
     buy  = buyR.status  === 'fulfilled' ? buyR.value  : null;
     sell = sellR.status === 'fulfilled' ? sellR.value : null;
@@ -356,7 +402,7 @@ async function main() {
 
   if (!buy && !sell && !fx) {
     console.error('✗ All sources failed. Skipping entry.');
-    process.exit(1);
+    return { code: 1 };
   }
 
   // Spreads (null si donnée manquante)
@@ -382,32 +428,49 @@ async function main() {
     },
   };
 
-  // ALERT logic — sellSpread > seuil + cooldown.
-  // FORCE_ALERT bypasse le cooldown (utile pour tester depuis l'UI).
-  const histStore = readHistory(pwd);
-  let alertFired = false;
-  if (forceAlert || (sellSpread != null && sellSpread > ALERT_SELL_THRESHOLD_PCT)) {
-    const cooldownMs = ALERT_COOLDOWN_HOURS * 3600 * 1000;
-    const cooldownPassed = !histStore.lastAlertTs ||
-      (Date.now() - new Date(histStore.lastAlertTs).getTime()) > cooldownMs;
-    if (forceAlert || cooldownPassed) {
-      const { title, body } = buildAlertContent(sell, fx, sellSpread);
-      writeAlertFile({ title, body });
-      histStore.lastAlertTs = ts;
-      alertFired = true;
-      const reason = forceAlert && !cooldownPassed ? ' (cooldown bypassed by FORCE_ALERT)' : '';
-      console.log(`[alert] FIRED — sellSpread ${sellSpread.toFixed(2)}% > ${ALERT_SELL_THRESHOLD_PCT}%${reason}`);
+  // ===== Destination d1 : le service privé stocke le point et décide l'alerte =====
+  if (cible.destination === 'd1') {
+    let alerte = false;
+    if (forceAlert) {
+      alerte = true; // données fictives : jamais envoyées au service privé
     } else {
-      const next = new Date(new Date(histStore.lastAlertTs).getTime() + cooldownMs).toISOString();
-      console.log(`[alert] Cooldown active (last ${histStore.lastAlertTs}, next ${next}). Skipping.`);
+      try {
+        alerte = (await envoyerReleve(entry, { ...cible, fetchImpl })).alerte;
+      } catch (e) {
+        console.error('✗ ' + e.message);
+        return { code: 1, entree: entry };
+      }
     }
+    if (alerte) {
+      writeAlertFile(buildAlertContent(sell, fx, sellSpread, { lienRadar: cible.lienRadar }), fichiers.alerte);
+      console.log(`[alert] FIRED — sellSpread ${sellSpread.toFixed(2)}%${forceAlert ? ' (FORCE_ALERT)' : ''}`);
+    }
+    console.log(`[poll] Entry sent. Spreads: buy=${entry.spreads.buy}%, sell=${entry.spreads.sell}%${alerte ? ' [ALERT]' : ''}`);
+    return { code: 0, entree: entry, alerte };
+  }
+
+  // ALERT logic — sellSpread > seuil + cooldown (lib/p2p-historique.js).
+  // FORCE_ALERT bypasse le cooldown (utile pour tester depuis l'UI).
+  const histStore = readHistory(pwd, fichiers.historique);
+  let alertFired = false;
+  const due = P2P.alerteDue({ spreadVente: sellSpread, derniereAlerte: histStore.lastAlertTs, maintenant: Date.now() });
+  if (forceAlert || due) {
+    const { title, body } = buildAlertContent(sell, fx, sellSpread);
+    writeAlertFile({ title, body }, fichiers.alerte);
+    histStore.lastAlertTs = ts;
+    alertFired = true;
+    const reason = forceAlert && !due ? ' (cooldown bypassed by FORCE_ALERT)' : '';
+    console.log(`[alert] FIRED — sellSpread ${sellSpread.toFixed(2)}% > ${ALERT_SELL_THRESHOLD_PCT}%${reason}`);
+  } else if (sellSpread != null && sellSpread > ALERT_SELL_THRESHOLD_PCT) {
+    const next = new Date(new Date(histStore.lastAlertTs).getTime() + ALERT_COOLDOWN_HOURS * 3600 * 1000).toISOString();
+    console.log(`[alert] Cooldown active (last ${histStore.lastAlertTs}, next ${next}). Skipping.`);
   }
 
   // Ajout dédupliqué à l'heure : une réexécution du poller remplace le point de
   // l'heure au lieu d'en ajouter un second.
   const { ajouterPoint, compacter } = require('../lib/retention-p2p.js');
   histStore.entries = ajouterPoint(histStore.entries, entry);
-  if (process.env.P2P_RETENTION === 'active') {
+  if (env.P2P_RETENTION === 'active') {
     // Rétention : 90 jours détaillés + un agrégat par jour au-delà (lib/retention-p2p.js).
     // Activée par la variable de dépôt P2P_RETENTION, après archivage vérifié.
     histStore.entries = compacter(histStore.entries, { maintenant: Date.now(), joursDetail: 90 });
@@ -415,12 +478,27 @@ async function main() {
     histStore.entries.splice(0, histStore.entries.length - HISTORY_CAP);
   }
 
-  writeHistory(histStore, pwd);
+  writeHistory(histStore, pwd, fichiers.historique);
   console.log(`[poll] Entry added. Total: ${histStore.entries.length} (cap ${HISTORY_CAP}).`);
   console.log(`[poll] Spreads: buy=${entry.spreads.buy}%, sell=${entry.spreads.sell}%${alertFired ? ' [ALERT]' : ''}`);
+
+  // ===== Double écriture (transition) : le fichier reste la référence =====
+  if (cible.destination === 'double' && !forceAlert) {
+    try {
+      await envoyerReleve(entry, { ...cible, fetchImpl });
+      console.log('[poll] Entry also sent to the private service.');
+    } catch (e) {
+      console.log(`::warning::envoi au service privé non fait (${e.message}) — l'import D1 le rattrapera`);
+    }
+  }
+  return { code: 0, entree: entry, alerte: alertFired };
 }
 
-main().catch(e => {
-  console.error('✗ Fatal:', e.message);
-  process.exit(1);
-});
+if (require.main === module) {
+  executer().then(r => process.exit(r.code), e => {
+    console.error('✗ Fatal:', e.message);
+    process.exit(1);
+  });
+}
+
+module.exports = { executer, lireDestination, envoyerReleve, buildAlertContent, readHistory, writeHistory, CFG };

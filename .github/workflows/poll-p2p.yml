@@ -2,7 +2,7 @@ name: Poll P2P rates (every hour)
 
 on:
   schedule:
-    - cron: '0 * * * *'
+    - cron: '17 * * * *'
   workflow_dispatch:
     inputs:
       force_alert:
@@ -33,6 +33,13 @@ jobs:
           # Rétention (lib/retention-p2p.js) : inactive tant que la variable de dépôt
           # P2P_RETENTION ne vaut pas « active » — décision d'Amine, après archivage.
           P2P_RETENTION: ${{ vars.P2P_RETENTION }}
+          # Destination (scripts/poll-p2p.js) : « fichier » tant que la variable est vide ;
+          # « double » pendant la transition (fichier + service privé) ; « d1 » après la
+          # bascule (service privé seul, plus de commit). Choix du propriétaire, à la bascule.
+          P2P_DESTINATION: ${{ vars.P2P_DESTINATION }}
+          P2P_PONT_URL: ${{ vars.P2P_PONT_URL }}
+          P2P_LIEN_RADAR: ${{ vars.P2P_LIEN_RADAR }}
+          P2P_JETON: ${{ secrets.P2P_JETON }}
           INPUT_FORCE_ALERT: ${{ inputs.force_alert }}
         run: |
           if [ "$INPUT_FORCE_ALERT" = "true" ]; then
@@ -60,6 +67,8 @@ jobs:
           rm -f ALERT.md /tmp/issue-body.md
 
       - name: Commit + push if data-history changed
+        # Destination d1: the history lives in the private service, nothing to commit.
+        if: vars.P2P_DESTINATION != 'd1'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
