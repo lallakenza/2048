@@ -5,7 +5,7 @@ window.VERSIONS_FICHIERS = {
  "game-2048.js": "5a949e4cb549",
  "data-enc.js": "e81cbbd459ac",
  "data-priv.enc.js": "6763550f2888",
- "data-history.enc.js": "bc12953fb6d4",
+ "data-history.enc.js": "3c20a1cd556a",
  "render-helpers.js": "97d07055dca4",
  "lib/bridge.js": "8871ff8fb337",
  "render-amine.js": "3166ea044198",
